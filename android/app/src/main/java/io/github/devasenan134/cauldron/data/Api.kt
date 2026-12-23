@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.encodeToJsonElement
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -46,6 +47,14 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
     suspend fun exportData(): String = call("GET", "/auth/me/export", null, emptyArray())
 
     // --- recipes
+    suspend fun inventory(): List<InventoryItem> = get("/inventory")
+    suspend fun inventorySuggestions(): List<InventorySuggestion> = get("/inventory/suggestions/recipes")
+    suspend fun saveInventory(item: InventoryItem): InventoryItem {
+        val body = json.encodeToJsonElement(InventoryItem.serializer(), item) as JsonObject
+        return if (item.id == 0) post("/inventory", body) else put("/inventory/${item.id}", body)
+    }
+    suspend fun deleteInventory(id: Int) { delete<JsonElement>("/inventory/$id") }
+
     suspend fun recipes(q: String = ""): List<RecipeSummary> = get("/recipes", "q" to q)
     suspend fun recipes(f: RecipeFilter): List<RecipeSummary> = get("/recipes", *(filterQuery(f) + ("sort" to f.sort)).toTypedArray())
     private fun filterQuery(f: RecipeFilter): List<Pair<String, String>> =
