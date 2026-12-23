@@ -241,7 +241,7 @@ export const LIBRARY_SOURCES = ['cookwell', 'starter']
 /** The session is missing or expired; the app shows the sign-in page. */
 export class SignedOut extends Error {}
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },

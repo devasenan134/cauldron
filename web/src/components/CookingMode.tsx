@@ -1,12 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Step } from '../api'
 import { Button } from './ui'
+import { useSpeechInput } from '../useSpeechInput'
 
 export default function CookingMode({ title, steps, onClose }: { title: string; steps: Step[]; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(0)
   const [reading, setReading] = useState(false)
   const step = steps[index]
+  const speech = useSpeechInput((text) => {
+    const command = text.toLowerCase().replace(/[.!?]+$/, '')
+    if (command === 'next' || command === 'next step') setIndex((i) => Math.min(steps.length - 1, i + 1))
+    if (command === 'previous' || command === 'previous step') setIndex((i) => Math.max(0, i - 1))
+    if (command === 'repeat' || command === 'read step') {
+      if (reading && 'speechSynthesis' in window && step) {
+        window.speechSynthesis.cancel()
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(step.text))
+      } else setReading(true)
+    }
+  }, true)
 
   useEffect(() => {
     const el = dialog.current
@@ -43,6 +55,12 @@ export default function CookingMode({ title, steps, onClose }: { title: string; 
           Read steps aloud
         </label>
       )}
+      {speech.available && <div className="mb-4">
+        <Button variant="ghost" onClick={speech.toggle}>{speech.listening ? 'Stop voice control' : 'Enable voice control'}</Button>
+        <p className="text-xs text-stone-500">Say “next step”, “previous step” or “repeat”.</p>
+        <p className="text-xs text-stone-500">Your browser may send speech to its recognition provider.</p>
+        {speech.error && <p role="alert">{speech.error}</p>}
+      </div>}
       <div className="grid grid-cols-2 gap-3">
         <Button variant="ghost" disabled={index === 0} onClick={() => setIndex((i) => i - 1)}>Previous</Button>
         <Button variant="accent" onClick={() => index === steps.length - 1 ? onClose() : setIndex((i) => i + 1)}>
