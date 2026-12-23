@@ -8,6 +8,7 @@ import { refreshPlan } from '../plan'
 import { Button, DayChips, Pill, Shimmer, Stepper, inputCls } from '../components/ui'
 import { dayChipLabel, kcal, num, plural, thumb } from '../format'
 import { useDebounced } from '../useDebounced'
+import CookingMode from '../components/CookingMode'
 
 const SOURCE_NOTE: Record<string, string> = {
   given: 'weight from the recipe',
@@ -23,6 +24,7 @@ const MACRO = { protein: '#60a5fa', carbs: '#fbbf24', fat: '#f472b6' }
 export default function RecipeDetail() {
   const id = Number(useParams().id)
   const recipe = useQuery({ queryKey: ['recipe', id], queryFn: () => api.recipe(id) })
+  const [cooking, setCooking] = useState(false)
 
   if (recipe.isPending) return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -41,6 +43,7 @@ export default function RecipeDetail() {
 
   return (
     <div className="rise">
+      {cooking && <CookingMode title={r.title} steps={r.steps} onClose={() => setCooking(false)} />}
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link to="/recipes" className="press inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-paper px-4 py-2 text-sm font-semibold ring-1 ring-stone-200">← Recipes</Link>
         <div className="flex items-center gap-2">
@@ -74,6 +77,7 @@ export default function RecipeDetail() {
           {r.description && <p className="mt-4 whitespace-pre-line text-lg text-stone-700">{r.description}</p>}
           {r.notes && <p className="mt-3 whitespace-pre-line rounded-2xl bg-sand p-3 text-stone-500">📝 {r.notes}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-3">
+            {r.steps.length > 0 && <Button variant="accent" onClick={() => setCooking(true)}>Cooking mode</Button>}
             {r.video_url && <a href={r.video_url} target="_blank" rel="noreferrer"><Button variant="soft">▶ Watch video</Button></a>}
             {r.source_url && <a className="text-sm text-stone-500 hover:underline" href={r.source_url} target="_blank" rel="noreferrer">Original{r.author ? ` by ${r.author}` : ''}</a>}
           </div>

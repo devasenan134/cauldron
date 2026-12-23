@@ -27,6 +27,7 @@ export default function Fridge() {
         : 'Batch cooking and prep'} />
       {batches.isError && <p className="text-red-700">Couldn't load batches: {String(batches.error)}</p>}
       {batches.isPending && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Shimmer key={i} className="h-96 rounded-[28px]" />)}</div>}
+      <SmartFridge batches={cooked} preps={preps} />
       {batches.data && cooked.length === 0 && preps.length === 0 && (
         <Empty emoji="🥡" title="Nothing in the fridge"
           body="Plan a meal that cooks more than you eat (or use “Batch cook” on a planned meal). Once its day comes, the rest shows up here." />
@@ -71,6 +72,47 @@ export default function Fridge() {
         </section>
       )}
     </div>
+  )
+}
+
+/** Suggestions use existing planned consumption and preparation dates. */
+function SmartFridge({ batches, preps }: { batches: PlanEntry[]; preps: PrepStock[] }) {
+  const qc = useQueryClient()
+  const [added, setAdded] = useState<string[]>([])
+  const add = useMutation({
+    mutationFn: (name: string) => api.addGrocery({ name }),
+    onSuccess: (_, name) => {
+      setAdded((old) => [...old, name])
+      void qc.invalidateQueries({ queryKey: ['grocery'] })
+    },
+  })
+  const soon = [
+    ...batches.filter((b) => b.day && daysAgo(b.day) >= EAT_SOON_DAYS)
+      .map((b) => ({ key: `batch-${b.id}`, name: b.title, id: b.recipe_id, age: daysAgo(b.day!), low: false })),
+    ...preps.map((p) => ({
+      key: `prep-${p.entry_id}`, name: p.title, id: p.recipe_id, age: p.day ? daysAgo(p.day) : 0,
+      low: p.grams_now > 0 && p.grams_left <= p.made_grams * 0.2,
+    })).filter((p) => p.age >= EAT_SOON_DAYS || p.low),
+  ].sort((a, b) => b.age - a.age)
+  if (!soon.length) return null
+  return (
+    <section className="mb-6 rounded-3xl bg-paper p-5">
+      <h2 className="font-display text-2xl font-bold">Smart fridge list</h2>
+      <p className="mt-1 text-sm text-stone-500">Older items and preparations likely to run low after planned meals.</p>
+      <ul className="mt-3 divide-y divide-stone-200">
+        {soon.map((item) => (
+          <li key={item.key} className="flex flex-wrap items-center gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              {item.id != null ? <Link className="font-semibold hover:underline" to={`/recipes/${item.id}`}>{item.name}</Link> : <span>{item.name}</span>}
+              <p className="text-sm text-stone-500">{[item.age >= EAT_SOON_DAYS && `Made ${item.age} days ago`, item.low && 'Low after planned use'].filter(Boolean).join(' · ')}</p>
+            </div>
+            {item.low && <Button variant="ghost" disabled={add.isPending || added.includes(item.name)}
+              onClick={() => add.mutate(item.name)}>{added.includes(item.name) ? 'Added' : 'Add to grocery'}</Button>}
+          </li>
+        ))}
+      </ul>
+      {add.isError && <p role="alert" className="text-red-700">Could not add the grocery item. Try again.</p>}
+    </section>
   )
 }
 

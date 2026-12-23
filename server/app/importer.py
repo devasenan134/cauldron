@@ -46,7 +46,7 @@ from .recipe_edit import IngredientIn, RecipeIn, StepIn, save_recipe
 log = logging.getLogger("cauldron.import")
 
 GEMINI_KEY = os.environ.get("CAULDRON_GEMINI_KEY", "")
-GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL", "gemini-4-hydrogen")
 GEMINI_FALLBACK = os.environ.get("CAULDRON_GEMINI_FALLBACK", "gemini-3.5-flash-lite")  # when the main one is rate-limited
 GEMINI = "https://generativelanguage.googleapis.com"
 # Netscape cookies file exported from a browser signed in to Instagram (Reels often need it).
@@ -754,7 +754,7 @@ def ask_gemini(parts: list[dict], what: str, tools: list | None = None, **config
     """Ask for the recipe in SCHEMA's shape; falls back to the lighter model when rate-limited."""
     body = {
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": SCHEMA, "temperature": 0.2} | config,
+        "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": SCHEMA} | config,
     } | ({"tools": tools} if tools else {})
     with httpx.Client(timeout=httpx.Timeout(300, connect=20), headers={"x-goog-api-key": GEMINI_KEY}) as http:
         last = None

@@ -123,6 +123,7 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
     var editing by remember { mutableStateOf<Ingredient?>(null) }
     var pickingFood by remember { mutableStateOf<Ingredient?>(null) }
     var adding by remember { mutableStateOf(false) }
+    var cooking by remember { mutableStateOf(false) }
     var foldering by remember { mutableStateOf(false) }
     fun toggleFavorite(r: RecipeDetail) {
         store.putRecipe(r.copy(favorite = !r.favorite)) // at once
@@ -178,6 +179,9 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                         if (r.notes.isNotBlank()) Text("📝  ${r.notes}", style = MaterialTheme.typography.bodyMedium, color = C.muted,
                             modifier = Modifier.padding(top = 10.dp).fillMaxWidth().background(C.surfaceAlt, RoundedCornerShape(14.dp)).padding(12.dp))
                         Links(r)
+                        if (r.steps.isNotEmpty()) OutlinedButton(onClick = { cooking = true }, modifier = Modifier.padding(top = 12.dp)) {
+                            Text("Cooking mode")
+                        }
                         // Variations: where this came from, your versions of it, and a button to make one.
                         r.parentTitle?.let { t ->
                             Text("↳ Your version of $t", color = C.purpleFg, fontWeight = FontWeight.SemiBold,
@@ -231,6 +235,7 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                 }
                 item { Spacer(Modifier.height(120.dp)) }
             }
+            if (cooking) CookingMode(r.title, r.steps) { cooking = false }
             // Sticky "Add to plan"
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, C.bg, C.bg)))
                 .windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp, vertical = 14.dp)) {
