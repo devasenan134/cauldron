@@ -2,6 +2,9 @@ package io.github.devasenan134.cauldron.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,14 +27,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import io.github.devasenan134.cauldron.data.InventoryItem
 import io.github.devasenan134.cauldron.data.InventorySuggestion
+import io.github.devasenan134.cauldron.data.KitchenReminders
 import kotlinx.coroutines.launch
 
 @Composable
 fun FridgeInventory(openRecipe: (Int) -> Unit) {
     val app = app()
+    val context = LocalContext.current
+    var reminders by remember { mutableStateOf(KitchenReminders.enabled(context)) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) { KitchenReminders.setEnabled(context, true); reminders = true }
+    }
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf(emptyList<InventoryItem>()) }
     var suggestions by remember { mutableStateOf(emptyList<InventorySuggestion>()) }
@@ -67,6 +78,18 @@ fun FridgeInventory(openRecipe: (Int) -> Unit) {
     }
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Fridge inventory", style = MaterialTheme.typography.titleLarge)
+        OutlinedButton(onClick = {
+            if (reminders) {
+                KitchenReminders.setEnabled(context, false)
+                reminders = false
+            } else if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                KitchenReminders.setEnabled(context, true)
+                reminders = true
+            }
+        }) { Text(if (reminders) "Turn off kitchen reminders" else "Enable kitchen reminders") }
         items.sortedBy { it.expiresOn ?: "9999" }.forEach { item ->
             Text("${item.name} · ${item.quantity} ${item.unit}", style = MaterialTheme.typography.titleMedium)
             if (item.quantity <= item.reorderAt) Text("Running low")
