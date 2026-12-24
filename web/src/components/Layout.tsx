@@ -54,6 +54,10 @@ export default function Layout() {
 
       <main className="mx-auto max-w-7xl px-5 pb-28 pt-6 md:pb-16">
         <Outlet />
+        <details className="mt-8 rounded-2xl bg-paper p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Kitchen reminders</summary>
+          <div className="mt-2"><KitchenReminders /></div>
+        </details>
       </main>
 
       {/* Phones: the bottom bar, like the app's */}
@@ -74,3 +78,4 @@ export default function Layout() {
     </div>
   )
 }
+import KitchenReminders from './KitchenReminders'

@@ -11,6 +11,7 @@ from .importer import UPLOAD_DIR, ImportJob
 from .models import (AuthSession, Favorite, Feedback, Folder, FolderRecipe, Food, GroceryItem, GroceryTemplate, Ingredient,
                      PlanEntry, Recipe, Step, User)
 from .routes.images import IMAGE_DIR
+from .routes.inventory import InventoryItem
 
 
 def export(session: Session, user: User) -> dict:
@@ -37,6 +38,7 @@ def export(session: Session, user: User) -> dict:
         "recipes": [r.model_dump(mode="json") | {"ingredients": ings.get(r.id, []), "steps": steps.get(r.id, [])} for r in recipes],
         "plan": rows(PlanEntry, PlanEntry.owner_id == user.id),
         "grocery_list": rows(GroceryItem, GroceryItem.owner_id == user.id),
+        "fridge_inventory": rows(InventoryItem, InventoryItem.owner_id == user.id),
         "grocery_templates": rows(GroceryTemplate, GroceryTemplate.owner_id == user.id),
         "favorites": rows(Favorite, Favorite.owner_id == user.id),
         "folders": [f.model_dump(mode="json") | {"recipe_ids": in_folder.get(f.id, [])} for f in folders],
@@ -68,6 +70,7 @@ def delete_account(session: Session, user: User) -> None:
     session.exec(delete(FolderRecipe).where(col(FolderRecipe.folder_id).in_(folder_ids) | col(FolderRecipe.recipe_id).in_(recipe_ids)))
     session.exec(delete(Folder).where(Folder.owner_id == user.id))
     session.exec(delete(GroceryItem).where(GroceryItem.owner_id == user.id))
+    session.exec(delete(InventoryItem).where(InventoryItem.owner_id == user.id))
     session.exec(delete(GroceryTemplate).where(GroceryTemplate.owner_id == user.id))
     session.exec(delete(Ingredient).where(col(Ingredient.recipe_id).in_(recipe_ids)))
     session.exec(delete(Step).where(col(Step.recipe_id).in_(recipe_ids)))

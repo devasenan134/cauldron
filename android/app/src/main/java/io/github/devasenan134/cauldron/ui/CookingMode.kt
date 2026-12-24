@@ -1,5 +1,10 @@
 package io.github.devasenan134.cauldron.ui
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +37,16 @@ import io.github.devasenan134.cauldron.data.Step
 fun CookingMode(title: String, steps: List<Step>, onClose: () -> Unit) {
     if (steps.isEmpty()) return
     var index by rememberSaveable { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf("") }
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            when (result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.lowercase()?.trim()) {
+                "next", "next step" -> index = (index + 1).coerceAtMost(steps.lastIndex)
+                "previous", "previous step" -> index = (index - 1).coerceAtLeast(0)
+                else -> message = "Say next step or previous step."
+            }
+        }
+    }
     val step = steps[index.coerceIn(steps.indices)]
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -51,6 +68,14 @@ fun CookingMode(title: String, steps: List<Step>, onClose: () -> Unit) {
                         Text(if (index == steps.lastIndex) "Finish" else "Next step")
                     }
                 }
+                OutlinedButton(onClick = {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "Say next step or previous step")
+                    }
+                    runCatching { voice.launch(intent) }.onFailure { message = "Speech recognition is unavailable." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Voice command") }
+                if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close cooking mode") }
             }
         }

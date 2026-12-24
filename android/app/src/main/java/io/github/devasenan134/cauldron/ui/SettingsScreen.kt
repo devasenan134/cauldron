@@ -77,6 +77,8 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit) {
     var editingGoal by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
+    var clearingCache by remember { mutableStateOf(false) }
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
     // Download my data: Android asks where to save the file, then the export is written there.
     val saveExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) app.scope.launch {
@@ -152,6 +154,17 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit) {
                 }
             }
 
+            SectionLabel("Storage")
+            Card {
+                Text("Clear app cache", fontWeight = FontWeight.SemiBold)
+                Text("Removes temporary files and cached screens. Your recipes, grocery lists and account stay saved.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { clearingCache = true }, modifier = Modifier.padding(top = 10.dp)) {
+                    Text("Clear cache", color = C.ink)
+                }
+                cacheMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = C.goText, modifier = Modifier.padding(top = 4.dp)) }
+            }
+
             SectionLabel("App updates")
             UpdatesCard()
 
@@ -195,6 +208,22 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit) {
         }
     }
     if (editingGoal) GoalDialog(goal, onDismiss = { editingGoal = false }) { kcal -> editingGoal = false; app.scope.launch { runCatching { app.setKcalGoal(kcal) } } }
+    if (clearingCache) AlertDialog(
+        onDismissRequest = { clearingCache = false },
+        title = { Text("Clear app cache?") },
+        text = { Text("Temporary files and cached screens will be removed. Your saved recipes and lists will stay intact.") },
+        confirmButton = {
+            TextButton(onClick = {
+                clearingCache = false
+                app.scope.launch(Dispatchers.IO) {
+                    val cleared = runCatching { context.cacheDir.listFiles().orEmpty().all { it.deleteRecursively() } }.getOrDefault(false)
+                    app.store.clear()
+                    withContext(Dispatchers.Main) { cacheMessage = if (cleared) "App cache cleared." else "Some temporary files could not be cleared." }
+                }
+            }) { Text("Clear cache") }
+        },
+        dismissButton = { TextButton(onClick = { clearingCache = false }) { Text("Cancel") } },
+    )
     if (deleting) DeleteAccountDialog(onDismiss = { deleting = false })
 }
 
@@ -269,6 +298,8 @@ private fun UpdatesCard() {
     val updates = app.updates
     val scope = rememberCoroutineScope()
     val available by updates.available.collectAsState()
+    val githubVersion by updates.githubVersion.collectAsState()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var step by remember { mutableStateOf<UpdateStep>(UpdateStep.Idle) }
     // Android's "install unknown apps" switch is flipped in system settings; re-read it on return.
     var canInstall by remember { mutableStateOf(updates.canInstall()) }
@@ -290,6 +321,12 @@ private fun UpdatesCard() {
     val current = history.firstOrNull { it.version == updates.currentVersion }
 
     Card {
+        githubVersion?.let { version ->
+            Text("GitHub release $version is available.")
+            OutlinedButton(onClick = { uriHandler.openUri("https://github.com/devasenan134/cauldron/releases/tag/v$version") }) {
+                Text("View GitHub release")
+            }
+        }
         Text("Installed: version ${updates.currentVersion}", style = MaterialTheme.typography.bodyMedium)
         current?.notes?.takeIf { it.isNotBlank() }?.let {
             Text("What's new in ${current.version}", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))

@@ -6,6 +6,7 @@ import io.github.devasenan134.cauldron.data.GroceryRepo
 import io.github.devasenan134.cauldron.data.Store
 import io.github.devasenan134.cauldron.data.Session
 import io.github.devasenan134.cauldron.data.Updates
+import io.github.devasenan134.cauldron.data.KitchenReminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -82,6 +83,7 @@ class CauldronApp : Application() {
     }
 
     suspend fun signOutLocally() {
+        KitchenReminders.setEnabled(this, false)
         grocery.clear()
         store.clear()
         session.signedOut()

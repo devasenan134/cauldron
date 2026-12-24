@@ -2,6 +2,20 @@ package io.github.devasenan134.cauldron.data
 
 import kotlinx.serialization.Serializable
 
+@Serializable
+data class InventoryItem(
+    val id: Int = 0,
+    val name: String,
+    val quantity: Double = 1.0,
+    val unit: String = "",
+    val stockedOn: String,
+    val expiresOn: String? = null,
+    val reorderAt: Double = 0.0,
+)
+
+@Serializable
+data class InventorySuggestion(val id: Int, val title: String, val ingredients: List<String>)
+
 // Mirrors of the server's JSON (snake_case on the wire; see Api.json).
 
 @Serializable

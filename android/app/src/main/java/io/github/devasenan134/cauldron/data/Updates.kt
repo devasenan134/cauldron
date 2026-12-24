@@ -9,7 +9,13 @@ import androidx.core.content.edit
 import io.github.devasenan134.cauldron.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import java.io.File
+import java.net.URL
 
 /**
  * App updates from the Cauldron server (the GitHub repository is private, so the server hosts
@@ -18,21 +24,39 @@ import java.io.File
  */
 class Updates(private val context: Context, private val api: Api) {
     private val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
+    val currentVersion: String = BuildConfig.VERSION_NAME
 
     private val _available = MutableStateFlow<AppRelease?>(null)
     /** A newer version, once a check found one. */
     val available: StateFlow<AppRelease?> = _available
+    private val _githubVersion = MutableStateFlow(prefs.getString("github_version", null)?.takeIf { isNewer(it, currentVersion) })
+    val githubVersion: StateFlow<String?> = _githubVersion
 
-    val currentVersion: String = BuildConfig.VERSION_NAME
 
     /** On app start: checks at most every few hours. Never throws. */
     suspend fun checkNowAndThen() {
+        runCatching { checkGitHub() }
         if (System.currentTimeMillis() - prefs.getLong(LAST_CHECK, 0) < CHECK_EVERY_MS) {
             // Still show what the last check found, until that version is installed.
             prefs.getString(FOUND, null)?.let { v -> if (isNewer(v, currentVersion)) runCatching { check() } }
             return
         }
         runCatching { check() }
+    }
+
+    /** Check the public release feed for a newer version. */
+    suspend fun checkGitHub() = withContext(Dispatchers.IO) {
+        if (System.currentTimeMillis() - prefs.getLong("github_check", 0) < CHECK_EVERY_MS) return@withContext
+        val connection = URL("https://api.github.com/repos/devasenan134/cauldron/releases?per_page=30").openConnection()
+        connection.connectTimeout = 10000
+        connection.readTimeout = 10000
+        connection.setRequestProperty("Accept", "application/vnd.github+json")
+        val releases = connection.getInputStream().bufferedReader().use { Api.json.parseToJsonElement(it.readText()).jsonArray }
+        val version = releases.asSequence().mapNotNull { it.jsonObject["tag_name"]?.jsonPrimitive?.content }
+            .firstOrNull { it.matches(Regex("v\\d+(\\.\\d+)*")) }?.removePrefix("v")
+        val newer = version?.takeIf { it.matches(Regex("\\d+(\\.\\d+)*")) && isNewer(it, currentVersion) }
+        _githubVersion.value = newer
+        prefs.edit { putLong("github_check", System.currentTimeMillis()); putString("github_version", newer) }
     }
 
     /** Asks the server for its newest version. Returns it if it's newer than this app, else null. */
