@@ -120,6 +120,7 @@ fun FridgeScreen(openRecipe: (Int) -> Unit) {
             Loaded(load, retry) { _ ->
                 PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; runCatching { store.loadBatches() }; runCatching { store.loadPrepStock() }; refreshing = false } }) {
                     LazyColumn(contentPadding = screenPadding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize()) {
+                        item { FridgeInventory(openRecipe) }
                         if (cooked.isEmpty() && preps.isEmpty()) item {
                             Empty("🥡", "Nothing in the fridge", "Plan a meal that cooks more than you eat (or use Batch cook on a planned meal). Once its day comes, the rest shows up here.")
                         }
