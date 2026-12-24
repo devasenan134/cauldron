@@ -1,3 +1,7 @@
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.cert.X509Certificate
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -6,7 +10,7 @@ plugins {
 
 // The release signing key stays outside the repository, in ~/.gradle/gradle.properties:
 //   CAULDRON_KEYSTORE, CAULDRON_KEYSTORE_PASSWORD, CAULDRON_KEY_ALIAS
-// Without one, builds are signed with this computer's Android debug key.
+// Debug builds can use the Android debug key. Release builds require the production key.
 //
 // Self-hosting: point a build at your own server and Google project with
 //   -PapiUrl=https://cauldron.example.com -PgoogleClientId=<your web client ID> -PappId=<your.package.name>
@@ -59,7 +63,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -81,6 +85,34 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// Refuse to produce a release APK without the configured production signing key.
+val releaseKeyFile = privateSetting("CAULDRON_KEYSTORE")?.let { file(it) }
+val releaseKeyPassword = privateSetting("CAULDRON_KEYSTORE_PASSWORD")
+val releaseKeyAlias = privateSetting("CAULDRON_KEY_ALIAS") ?: "cauldron"
+
+val verifyProductionSigning = tasks.register("verifyProductionSigning") {
+    doLast {
+        val keyFile = requireNotNull(releaseKeyFile) { "Set CAULDRON_KEYSTORE for release builds." }
+        require(keyFile.isFile) { "The production signing keystore was not found." }
+        val password = requireNotNull(releaseKeyPassword) { "Set CAULDRON_KEYSTORE_PASSWORD for release builds." }
+        val keys = KeyStore.getInstance(keyFile, password.toCharArray())
+        require(keys.isKeyEntry(releaseKeyAlias) &&
+            keys.getKey(releaseKeyAlias, password.toCharArray()) is PrivateKey) {
+            "The production signing alias must contain a private key."
+        }
+        val certificate = keys.getCertificate(releaseKeyAlias) as? X509Certificate
+            ?: error("The production signing alias must have an X.509 certificate.")
+        require(!certificate.subjectX500Principal.name.contains("CN=Android Debug", ignoreCase = true)) {
+            "Android debug keys cannot sign production releases."
+        }
+        certificate.checkValidity()
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyProductionSigning)
 }
 
 dependencies {
