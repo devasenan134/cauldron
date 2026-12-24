@@ -92,7 +92,7 @@ val releaseKeyFile = privateSetting("CAULDRON_KEYSTORE")?.let { file(it) }
 val releaseKeyPassword = privateSetting("CAULDRON_KEYSTORE_PASSWORD")
 val releaseKeyAlias = privateSetting("CAULDRON_KEY_ALIAS") ?: "cauldron"
 
-val verifyProductionSigning by tasks.registering {
+val verifyProductionSigning = tasks.register("verifyProductionSigning") {
     doLast {
         val keyFile = requireNotNull(releaseKeyFile) { "Set CAULDRON_KEYSTORE for release builds." }
         require(keyFile.isFile) { "The production signing keystore was not found." }
