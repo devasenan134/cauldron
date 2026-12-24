@@ -1,13 +1,13 @@
 # Development feature status
 
-This pull request proposes the web, backend and Android work below for review into `main`. iOS work is on hold at the user's request. The PR is not a production release.
+The web, backend and Android work is in `main`. The iOS source is retained for future work and its release is on hold.
 
 | Request | Status |
 | --- | --- |
-| iOS app and release | On hold. The existing draft client is outside this PR and has not been prepared for store release. |
+| iOS app and release | Draft source is included. Work and store release remain on hold. The client has not been compiled on an Apple toolchain. |
 | Android cache and recent apps | Android's launcher activity is `singleTask`. Settings now has a user-confirmed cache clear that removes temporary files and in-memory screen data while retaining account and grocery data. Verify on a device. |
 | Weekly vulnerability patches and contributor confirmation email | Not implemented. |
-| Model update and monthly approval | Gemini 4 Hydrogen is the default in the earlier merged model PR. Monthly model checking and approval are not implemented. |
+| Model update and monthly approval | Gemini Helium is the default unless overridden by the deployment. Monthly model checking and approval are not implemented. |
 | Partner collaboration | Not implemented. |
 | Store publishing and signing | Not done. No signed store artifact or store submission is included. |
 | Smart fridge lists and low-stock notifications | Web and Android inventory stores amount, unit, reorder threshold and dates. Low-stock items can be added to groceries. Android and browser reminders are opt-in. |
