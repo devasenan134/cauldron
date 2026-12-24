@@ -269,6 +269,8 @@ private fun UpdatesCard() {
     val updates = app.updates
     val scope = rememberCoroutineScope()
     val available by updates.available.collectAsState()
+    val githubVersion by updates.githubVersion.collectAsState()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     var step by remember { mutableStateOf<UpdateStep>(UpdateStep.Idle) }
     // Android's "install unknown apps" switch is flipped in system settings; re-read it on return.
     var canInstall by remember { mutableStateOf(updates.canInstall()) }
@@ -290,6 +292,12 @@ private fun UpdatesCard() {
     val current = history.firstOrNull { it.version == updates.currentVersion }
 
     Card {
+        githubVersion?.let { version ->
+            Text("GitHub release $version is available.")
+            OutlinedButton(onClick = { uriHandler.openUri("https://github.com/devasenan134/cauldron/releases/tag/v$version") }) {
+                Text("View GitHub release")
+            }
+        }
         Text("Installed: version ${updates.currentVersion}", style = MaterialTheme.typography.bodyMedium)
         current?.notes?.takeIf { it.isNotBlank() }?.let {
             Text("What's new in ${current.version}", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
