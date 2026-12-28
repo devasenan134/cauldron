@@ -12,7 +12,7 @@ Android kitchen reminders are opt-in under Fridge. WorkManager checks periodical
 
 ## Approval workflows
 
-The weekly workflow audits Python and web dependencies and proposes eligible lockfile fixes in a pull request. Python fixes are limited to the installed minor version, with calendar-versioned Certifi updates allowed within the same year. Unfixed or larger-version advisories are printed for manual review. Gradle updates are proposed weekly by Dependabot. Enable GitHub Dependabot security updates for advisory-driven Gradle fixes.
+The weekly workflow audits Python and web dependencies and proposes eligible lockfile fixes in a pull request. Python fixes are limited to the installed minor version, with calendar-versioned Certifi updates allowed within the same year. Unfixed or larger-version advisories are printed for manual review. Gradle updates are proposed weekly by Dependabot. Enable GitHub Dependabot security updates for advisory-driven Gradle fixes. A weekly reminder workflow checks open Dependabot pull requests and emails the designated reviewer when SMTP is configured.
 
 The monthly workflow queries the Gemini model list using the configured API key. It proposes a higher numbered Neon model only when it supports `generateContent`. New model families require manual evaluation. Review pricing, quality, availability and any deployment environment overrides before merging.
 

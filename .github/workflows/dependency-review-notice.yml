@@ -1,30 +1,29 @@
 name: Dependency review notice
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  schedule:
+    - cron: '37 10 * * 1'
+  workflow_dispatch:
 permissions:
   contents: read
   pull-requests: write
 jobs:
   notify:
-    if: github.actor == 'dependabot[bot]' && github.base_ref == 'main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      PR_URL: ${{ github.event.pull_request.html_url }}
-      CAULDRON_MAINTAINER: ${{ vars.CAULDRON_MAINTAINER }}
-      MAINTENANCE_EMAIL_TO: ${{ secrets.MAINTENANCE_EMAIL_TO }}
-      SMTP_HOST: ${{ secrets.SMTP_HOST }}
-      SMTP_PORT: ${{ secrets.SMTP_PORT }}
-      SMTP_USER: ${{ secrets.SMTP_USER }}
-      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      SMTP_FROM: ${{ secrets.SMTP_FROM }}
     steps:
-      # Only trusted main is checked out. Never execute the pull request's code here.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
           persist-credentials: false
-      - name: Request maintainer approval
-        run: python3 scripts/maintenance_pr.py --notify-pr "$PR_URL"
+      - name: Request reviews for open dependency updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CAULDRON_MAINTAINER: ${{ vars.CAULDRON_MAINTAINER }}
+          MAINTENANCE_EMAIL_TO: ${{ secrets.MAINTENANCE_EMAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: python3 scripts/notify_open_dependencies.py
