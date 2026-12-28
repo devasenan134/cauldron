@@ -26,6 +26,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="io.github.devasenan134.cauldron.auth" android:host="callback" />
+            </intent-filter>
             <!-- "Share → Cauldron" from YouTube, Instagram or a browser (a link), or from a files or
                  photos app (a PDF, a photo of a recipe, a YAML/JSON recipe): imports the recipe. -->
             <intent-filter>

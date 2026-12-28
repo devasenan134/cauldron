@@ -13,6 +13,7 @@ import Home from './pages/Home.tsx'
 import Ingredients, { FoodPage } from './pages/Ingredients.tsx'
 import Libraries from './pages/Libraries.tsx'
 import { Privacy, Terms } from './pages/Legal.tsx'
+import MobileSignIn from './pages/MobileSignIn.tsx'
 import Profile, { Folder } from './pages/Profile.tsx'
 import Settings from './pages/Settings.tsx'
 import Grocery from './pages/Grocery.tsx'
@@ -38,6 +39,7 @@ const queryClient: QueryClient = new QueryClient({
 const router = createBrowserRouter(createRoutesFromElements(<>
   <Route path="privacy" element={<Privacy />} />
   <Route path="terms" element={<Terms />} />
+  <Route path="mobile-sign-in" element={<MobileSignIn />} />
   <Route element={<AuthGate><Layout /></AuthGate>}>
     <Route index element={<Home />} />
     <Route path="recipes" element={<Recipes />} />

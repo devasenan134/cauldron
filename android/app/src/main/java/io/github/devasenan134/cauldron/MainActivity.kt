@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import io.github.devasenan134.cauldron.data.Session
+import io.github.devasenan134.cauldron.data.MobileSignIn
 import io.github.devasenan134.cauldron.ui.BottomTabBar
 import io.github.devasenan134.cauldron.ui.C
 import io.github.devasenan134.cauldron.ui.CauldronTheme
@@ -79,6 +80,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        MobileSignIn.receive(application as CauldronApp, intent)
         sharedLink(intent)?.let { (application as CauldronApp).sharedLink.value = it }
         sharedFile(intent)?.let { (application as CauldronApp).sharedFile.value = it }
     }
@@ -87,6 +89,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as CauldronApp
+        MobileSignIn.receive(app, intent)
         sharedLink(intent)?.let { app.sharedLink.value = it }
         sharedFile(intent)?.let { app.sharedFile.value = it }
         setContent {
