@@ -54,6 +54,12 @@ export default function Settings() {
         </p>
       </Card>
 
+      <SectionTitle>Household</SectionTitle>
+      <Card>
+        <Link to="/settings/household" className="font-semibold text-ember">Manage shared household</Link>
+        <p className="mt-1 text-sm text-stone-500">Invite a partner and share groceries, fridge items and meal plans.</p>
+      </Card>
+
       <SectionTitle>Appearance</SectionTitle>
       <Card>
         <p className="font-semibold">Theme</p>

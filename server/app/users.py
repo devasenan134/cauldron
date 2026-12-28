@@ -27,11 +27,20 @@ def blocked_emails() -> set[str]:
     return _emails("CAULDRON_BLOCKED_EMAILS")
 
 
-def may_sign_in(email: str) -> bool:
+def may_sign_in(email: str, session: Session | None = None) -> bool:
     """Blocked accounts never; otherwise anyone on an open server, or the guest list."""
     if email in blocked_emails():
         return False
-    return SIGNUP == "open" or email in allowed_emails()
+    if SIGNUP == "open" or email in allowed_emails():
+        return True
+    if session is None:
+        return False
+    from .household_models import HouseholdInvite, HouseholdMember
+    invited = session.exec(select(HouseholdInvite).where(HouseholdInvite.email == email)).first()
+    if invited:
+        return True
+    user = session.exec(select(User).where(User.email == email)).first()
+    return bool(user and session.exec(select(HouseholdMember).where(HouseholdMember.user_id == user.id)).first())
 
 
 def sees_library(user: User) -> bool:

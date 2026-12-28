@@ -55,6 +55,12 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
     }
     suspend fun deleteInventory(id: Int) { delete<JsonElement>("/inventory/$id") }
 
+    suspend fun household(): HouseholdState = get("/household")
+    suspend fun householdAction(method: String, path: String, body: JsonObject? = null) {
+        val payload = if (method == "POST" || method == "PUT") body ?: JsonObject(emptyMap()) else body
+        call(method, "/household$path", payload, emptyArray())
+    }
+
     suspend fun recipes(q: String = ""): List<RecipeSummary> = get("/recipes", "q" to q)
     suspend fun recipes(f: RecipeFilter): List<RecipeSummary> = get("/recipes", *(filterQuery(f) + ("sort" to f.sort)).toTypedArray())
     private fun filterQuery(f: RecipeFilter): List<Pair<String, String>> =

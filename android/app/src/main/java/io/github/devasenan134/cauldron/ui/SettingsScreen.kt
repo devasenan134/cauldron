@@ -68,7 +68,7 @@ import java.io.File
 import java.time.LocalDate
 
 @Composable
-fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit) {
+fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: () -> Unit) {
     val app = app()
     val context = LocalContext.current
     val me = (app.session.state.collectAsState().value as? Session.State.SignedIn)?.me
@@ -96,6 +96,7 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit) {
         ScreenHeader("Settings", back = back)
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp)) {
             SectionLabel("Account")
+            OutlinedButton(onClick = openHousehold, modifier = Modifier.fillMaxWidth()) { Text("Shared household") }
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(52.dp)

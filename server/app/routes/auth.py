@@ -11,6 +11,7 @@ from ..auth import COOKIE, GOOGLE_CLIENT_ID, SESSION_DAYS, AuthError, sign_in, s
 from ..db import get_session
 from ..deps import current_user, is_owner, session_token
 from ..importer import ImportJob
+from ..household_models import Household
 from ..models import User
 
 router = APIRouter(prefix="/auth")
@@ -99,6 +100,8 @@ def delete_me(response: Response, session: Session = Depends(get_session), user:
     """Delete your account and everything in it. There's no undo."""
     if is_owner(user):
         raise HTTPException(403, "the owner's account can't be deleted here: it holds the shared recipes")
+    if session.exec(select(Household).where(Household.owner_id == user.id)).first():
+        raise HTTPException(409, "Delete your household before deleting your account")
     running = session.exec(select(ImportJob).where(ImportJob.owner_id == user.id,
                                                    col(ImportJob.status).not_in(("done", "failed")))).first()
     if running:

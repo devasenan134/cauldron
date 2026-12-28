@@ -86,6 +86,31 @@ class KitchenReminderWorker(context: Context, params: WorkerParameters) : Corout
                 if (entry.status == null && !entry.isPrep && entry.recipeId != null)
                     KitchenReminders.send(applicationContext, "${prefix}cook-${entry.id}-$day", "${entry.title} is on today's cooking plan.")
             }
+            // Shared household changes can originate on another account or device.
+            val home = runCatching { app.api.household().household }.getOrNull()
+            if (home != null) {
+                val prefs = applicationContext.getSharedPreferences("kitchen-reminders", Context.MODE_PRIVATE)
+                val homeKey = "${prefix}household-${home.id}"
+                val initialized = prefs.getBoolean(homeKey, false)
+                val edit = prefs.edit()
+                for (item in home.items) {
+                    val itemKey = "$homeKey-item-${item.id}"
+                    val previous = prefs.getInt(itemKey, 0)
+                    if (initialized && previous != item.revision) {
+                        when (item.kind) {
+                            "grocery" -> KitchenReminders.send(applicationContext, "$itemKey-grocery-${item.revision}", "Shared grocery list updated: ${item.name}.")
+                            "fridge" -> if (previous == 0) KitchenReminders.send(applicationContext, "$itemKey-stock-${item.revision}", "${item.name} was added to the shared fridge.")
+                        }
+                    }
+                    val due = item.dueOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    if (item.kind == "fridge" && due != null && !due.isAfter(day.plusDays(3)))
+                        KitchenReminders.send(applicationContext, "$itemKey-expiry-$due", "${item.name} has a recorded expiry of $due.")
+                    if (item.kind == "meal" && !item.checked && due == day)
+                        KitchenReminders.send(applicationContext, "$itemKey-cook-$day", "${item.name} is on today's shared cooking plan.")
+                    edit.putInt(itemKey, item.revision)
+                }
+                edit.putBoolean(homeKey, true).apply()
+            }
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }

@@ -8,6 +8,7 @@ import AuthGate from './components/AuthGate.tsx'
 import Layout from './components/Layout.tsx'
 import './index.css'
 import Fridge from './pages/Fridge.tsx'
+import Household from './pages/Household.tsx'
 import Home from './pages/Home.tsx'
 import Ingredients, { FoodPage } from './pages/Ingredients.tsx'
 import Libraries from './pages/Libraries.tsx'
@@ -50,6 +51,7 @@ const router = createBrowserRouter(createRoutesFromElements(<>
     <Route path="folders/:id" element={<Folder />} />
     <Route path="favorites" element={<Folder />} />
     <Route path="settings" element={<Settings />} />
+    <Route path="settings/household" element={<Household />} />
     <Route path="settings/libraries" element={<Libraries />} />
     <Route path="ingredients" element={<Ingredients />} />
     <Route path="ingredients/:id" element={<FoodPage />} />

@@ -1,0 +1,45 @@
+name: Monthly model update
+on:
+  schedule:
+    - cron: '23 7 1 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: model-updates
+  cancel-in-progress: false
+jobs:
+  propose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Discover available model
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/check_model_update.py
+      - name: Request model approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CAULDRON_MAINTAINER: ${{ vars.CAULDRON_MAINTAINER }}
+          MAINTENANCE_EMAIL_TO: ${{ secrets.MAINTENANCE_EMAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: |
+          gh auth setup-git
+          git add server/app/importer.py
+          if git diff --cached --quiet; then
+            echo "No newer compatible model."
+          else
+            python scripts/maintenance_pr.py --kind model --title "Monthly Gemini model update" --body "Review model availability, quality, pricing and deployment overrides before merging."
+          fi

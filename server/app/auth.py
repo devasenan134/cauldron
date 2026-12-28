@@ -37,7 +37,7 @@ def verify_google(credential: str) -> dict:
 def sign_in(session: Session, claims: dict) -> tuple[User, str]:
     """Find or create the user for verified Google claims and start a session."""
     email = claims["email"].lower()
-    if not may_sign_in(email):
+    if not may_sign_in(email, session):
         raise AuthError(f"{email} can't sign in here" if email in blocked_emails() else f"{email} is not on the guest list")
     user = session.exec(select(User).where(User.email == email)).first()
     if user is None:
@@ -65,7 +65,7 @@ def user_for_token(session: Session, token: str | None) -> User | None:
         return None
     user = session.get(User, row.user_id)
     # Removing someone from the guest list (or blocking them) locks them out on their next request.
-    return user if user and may_sign_in(user.email) else None
+    return user if user and may_sign_in(user.email, session) else None
 
 
 def sign_out(session: Session, token: str | None) -> None:

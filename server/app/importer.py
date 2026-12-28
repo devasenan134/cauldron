@@ -46,7 +46,7 @@ from .recipe_edit import IngredientIn, RecipeIn, StepIn, save_recipe
 log = logging.getLogger("cauldron.import")
 
 GEMINI_KEY = os.environ.get("CAULDRON_GEMINI_KEY", "")
-GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL", "gemini-helium")
+GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL", "gemini-4-neon")
 GEMINI_FALLBACK = os.environ.get("CAULDRON_GEMINI_FALLBACK", "gemini-3.5-flash-lite")  # when the main one is rate-limited
 GEMINI = "https://generativelanguage.googleapis.com"
 # Netscape cookies file exported from a browser signed in to Instagram (Reels often need it).

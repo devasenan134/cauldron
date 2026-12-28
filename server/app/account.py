@@ -8,6 +8,7 @@ from datetime import datetime
 from sqlmodel import Session, col, delete, select, update
 
 from .importer import UPLOAD_DIR, ImportJob
+from .household_models import HouseholdInvite, HouseholdItem, HouseholdMember
 from .models import (AuthSession, Favorite, Feedback, Folder, FolderRecipe, Food, GroceryItem, GroceryTemplate, Ingredient,
                      PlanEntry, Recipe, Step, User)
 from .routes.images import IMAGE_DIR
@@ -25,6 +26,7 @@ def export(session: Session, user: User) -> dict:
     for s in session.exec(select(Step).where(col(Step.recipe_id).in_(ids)).order_by(Step.position)):
         steps.setdefault(s.recipe_id, []).append(s.model_dump(exclude={"recipe_id"}))
     folders = list(session.exec(select(Folder).where(Folder.owner_id == user.id)))
+    membership = session.exec(select(HouseholdMember).where(HouseholdMember.user_id == user.id)).first()
     in_folder: dict[int, list[int]] = {}
     for fr in session.exec(select(FolderRecipe).where(col(FolderRecipe.folder_id).in_([f.id for f in folders]))):
         in_folder.setdefault(fr.folder_id, []).append(fr.recipe_id)
@@ -39,6 +41,7 @@ def export(session: Session, user: User) -> dict:
         "plan": rows(PlanEntry, PlanEntry.owner_id == user.id),
         "grocery_list": rows(GroceryItem, GroceryItem.owner_id == user.id),
         "fridge_inventory": rows(InventoryItem, InventoryItem.owner_id == user.id),
+        "shared_household_items": rows(HouseholdItem, HouseholdItem.household_id == membership.household_id) if membership else [],
         "grocery_templates": rows(GroceryTemplate, GroceryTemplate.owner_id == user.id),
         "favorites": rows(Favorite, Favorite.owner_id == user.id),
         "folders": [f.model_dump(mode="json") | {"recipe_ids": in_folder.get(f.id, [])} for f in folders],
@@ -54,6 +57,8 @@ def delete_account(session: Session, user: User) -> None:
     food_ids = list(session.exec(select(Food.id).where(Food.owner_id == user.id)))
     photos = {r for r in session.exec(select(Recipe.image_url).where(Recipe.owner_id == user.id)) if r}
     jobs = list(session.exec(select(ImportJob).where(ImportJob.owner_id == user.id)))
+    session.exec(delete(HouseholdMember).where(HouseholdMember.user_id == user.id))
+    session.exec(delete(HouseholdInvite).where(HouseholdInvite.email == user.email))
 
     # Unhook what stays: others' variations of these recipes, recipes using them as a prep, and
     # ingredients or food versions that point at these foods. Done by hand rather than trusting
