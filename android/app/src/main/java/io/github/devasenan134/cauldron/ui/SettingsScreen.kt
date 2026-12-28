@@ -60,7 +60,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.devasenan134.cauldron.BuildConfig
 import io.github.devasenan134.cauldron.data.AppRelease
 import io.github.devasenan134.cauldron.data.Session
-import io.github.devasenan134.cauldron.data.clearGoogleState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,7 +109,6 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
                     onClick = {
                         app.scope.launch {
                             runCatching { app.api.signOut() }
-                            clearGoogleState(context)
                             app.signOutLocally()
                         }
                     },
@@ -256,7 +254,6 @@ private fun DeleteAccountDialog(onDismiss: () -> Unit) {
                 app.scope.launch {
                     try {
                         app.api.deleteAccount()
-                        clearGoogleState(context)
                         app.signOutLocally()
                     } catch (e: Exception) {
                         error = e.friendly(); busy = false

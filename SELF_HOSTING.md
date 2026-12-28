@@ -173,24 +173,16 @@ installs both.
 2. **Pick a package name** of your own, like `com.example.cauldron`, so your app can sit
    next to the official one.
 
-3. **An Android OAuth client.** Get your key's SHA-1:
+3. **Authorize the website origin** on the web OAuth client from step 2. Android opens
+   the server's browser sign-in page and returns a one-use code to the app. The app
+   verifies the handoff using a locally generated secret. No Android OAuth client is required.
 
-   ```sh
-   keytool -list -v -keystore ~/cauldron-release.jks -alias cauldron | grep SHA1
-   ```
-
-   In the same Google Cloud project as step 2: **Credentials → Create credentials → OAuth
-   client ID → Android**, with your package name and that SHA-1. You don't need to copy
-   anything from it. Google just needs to know the app is yours.
-
-4. **Build**, with your server's address, your **web** client ID from step 2 (not the
-   Android one), and your package name:
+4. **Build**, with your server's address and your package name:
 
    ```sh
    cd android
    ./gradlew assembleRelease \
        -PapiUrl=https://cauldron.example.com \
-       -PgoogleClientId=1234-abc.apps.googleusercontent.com \
        -PappId=com.example.cauldron
    ```
 

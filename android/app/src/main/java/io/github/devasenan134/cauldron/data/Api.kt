@@ -1,6 +1,7 @@
 package io.github.devasenan134.cauldron.data
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.Serializable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -24,6 +25,9 @@ class SignedOutException : IOException("signed out")
 /** The server said no (a 4xx/5xx other than 401). */
 class ApiException(val code: Int, message: String) : IOException(message)
 
+@Serializable
+data class MobileStart(val flowId: String)
+
 /** The Cauldron server's /api. Every call throws IOException when offline. */
 class Api(baseUrl: String, private val token: () -> String?, private val onSignedOut: () -> Unit) {
     private val base = baseUrl.trimEnd('/') + "/api"
@@ -32,6 +36,13 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
     private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build()
 
     // --- auth
+    suspend fun startMobileSignIn(challenge: String): MobileStart = post("/auth/mobile/start", buildJsonObject {
+        put("challenge", challenge)
+    })
+    suspend fun finishMobileSignIn(flow: String, code: String, verifier: String): Me =
+        post("/auth/mobile/exchange", buildJsonObject {
+            put("flow_id", flow); put("code", code); put("verifier", verifier)
+        })
     suspend fun signIn(googleIdToken: String): Me = post("/auth/google", buildJsonObject {
         put("credential", googleIdToken)
         put("want_token", true)

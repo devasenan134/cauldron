@@ -3,7 +3,7 @@ import { api, SignedOut } from './api'
 
 // Minimal types for Google Identity Services (https://accounts.google.com/gsi/client).
 type GoogleId = {
-  initialize: (o: { client_id: string; callback: (r: { credential: string }) => void }) => void
+  initialize: (o: { client_id: string; nonce?: string; callback: (r: { credential: string }) => void }) => void
   renderButton: (el: HTMLElement, o: Record<string, string | number>) => void
   disableAutoSelect: () => void
 }
@@ -20,7 +20,7 @@ export function loadGoogle(): Promise<GoogleId> {
     s.src = 'https://accounts.google.com/gsi/client'
     s.async = true
     s.onload = () => resolve(window.google!.accounts.id)
-    s.onerror = () => reject(new Error('could not load Google sign-in'))
+    s.onerror = () => { gisScript = undefined; s.remove(); reject(new Error('could not load Google sign-in')) }
     document.head.append(s)
   })
   return gisScript

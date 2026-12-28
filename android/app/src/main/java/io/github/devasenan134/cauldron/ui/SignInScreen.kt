@@ -21,6 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,17 +39,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.devasenan134.cauldron.R
-import io.github.devasenan134.cauldron.data.ApiException
-import io.github.devasenan134.cauldron.data.googleIdToken
+import io.github.devasenan134.cauldron.data.MobileSignIn
 import kotlinx.coroutines.launch
 
 @Composable
 fun SignInScreen() {
     val app = app()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    val busy by MobileSignIn.busy.collectAsState()
+    val error by MobileSignIn.error.collectAsState()
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(28.dp)) {
@@ -62,24 +61,7 @@ fun SignInScreen() {
             Button(
                 enabled = !busy,
                 onClick = {
-                    busy = true; error = null
-                    scope.launch {
-                        try {
-                            val idToken = googleIdToken(context)
-                            if (idToken != null) {
-                                app.session.signedIn(app.api.signIn(idToken))
-                                app.scope.launch { app.updates.checkNowAndThen() }
-                            }
-                        } catch (e: ApiException) {
-                            error = if (e.code == 403 && "guest list" in (e.message ?: ""))
-                                "This Google account isn't on Cauldron's guest list. Ask the owner to add it."
-                            else e.friendly()
-                        } catch (e: Exception) {
-                            error = e.friendly()
-                        } finally {
-                            busy = false
-                        }
-                    }
+                    app.scope.launch { MobileSignIn.begin(app, context) }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = C.ink, contentColor = C.bg),
                 modifier = Modifier.fillMaxWidth().height(58.dp),
