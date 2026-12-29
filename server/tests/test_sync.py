@@ -95,7 +95,8 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(self.changed(lambda: c.post("/api/household/invitations/1/accept"), uid=1), {"household"})
         self.uid = 1
         self.assertEqual(self.changed(lambda: c.post("/api/household/items", json={"kind": "grocery", "name": "Milk"}), uid=2), {"household"})
-        self.assertEqual(self.changed(lambda: c.delete("/api/household/members/2"), uid=2), {"household"})
+        # (recipes too: the ones the household shared are gone)
+        self.assertEqual(self.changed(lambda: c.delete("/api/household/members/2"), uid=2), {"household", "recipes"})
         self.assertEqual(self.changed(lambda: c.post("/api/household/items", json={"kind": "grocery", "name": "Eggs"}), uid=2), set())
 
     def test_deleting_an_account_leaves_no_versions(self):

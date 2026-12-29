@@ -130,6 +130,15 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
         store.putRecipe(r.copy(favorite = !r.favorite)) // at once
         scope.launch { runCatching { app.api.setFavorite(r.id, !r.favorite) }.onFailure { store.putRecipe(r); snackbar.showSnackbar(it.friendly()) } }
     }
+    var sharing by remember { mutableStateOf(false) }
+    fun toggleShared(r: RecipeDetail) {
+        sharing = true
+        scope.launch {
+            runCatching { app.api.setHouseholdRecipe(r.id, !r.householdShared); store.loadRecipe(r.id) }
+                .onFailure { snackbar.showSnackbar(it.friendly()) }
+            sharing = false
+        }
+    }
     fun makeVersion(r: RecipeDetail) {
         // The editor opens on a copy; the copy is only made when you save it.
         editNew(r.id)
@@ -195,6 +204,10 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                         OutlinedButton(onClick = { makeVersion(r) }, modifier = Modifier.padding(top = 12.dp)) {
                             Icon(Icons.Outlined.ContentCopy, null, tint = C.ink, modifier = Modifier.size(18.dp))
                             Text("  Make my version", color = C.ink, fontWeight = FontWeight.SemiBold)
+                        }
+                        r.sharedBy?.let { Text("🏠 Shared by $it", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp)) }
+                        if (r.canShare) OutlinedButton(onClick = { toggleShared(r) }, enabled = !sharing, modifier = Modifier.padding(top = 4.dp)) {
+                            Text(if (r.householdShared) "🏠 Stop sharing" else "🏠 Share with household", color = C.ink, fontWeight = FontWeight.SemiBold)
                         }
                         NutritionCard(r)
                         PrepCard(r, onToggle = { setPrep(r, buildJsonObject { put("is_prep", !r.isPrep) }) }, onWeigh = { weighing = true }, openRecipe = openRecipe)

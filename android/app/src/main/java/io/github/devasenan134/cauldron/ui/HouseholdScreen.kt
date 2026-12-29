@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.devasenan134.cauldron.data.HouseholdState
+import io.github.devasenan134.cauldron.data.Session
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -16,8 +17,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 @Composable
-fun HouseholdScreen(back: () -> Unit) {
-    val api = app().api
+fun HouseholdScreen(back: () -> Unit, openRecipe: (Int) -> Unit) {
+    val app = app()
+    val api = app.api
+    val myEmail = (app.session.state.collectAsState().value as? Session.State.SignedIn)?.me?.email
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<HouseholdState?>(null) }
     var error by remember { mutableStateOf("") }
@@ -30,7 +33,7 @@ fun HouseholdScreen(back: () -> Unit) {
     var editing by remember { mutableStateOf<io.github.devasenan134.cauldron.data.HouseholdItem?>(null) }
     var confirmation by remember { mutableStateOf<Pair<String, String>?>(null) }
 
-    val synced = app().sync.areas.collectAsState().value["household"]
+    val synced = app.sync.areas.collectAsState().value["household"]
     LaunchedEffect(synced) {
         while (isActive) {
             try { state = api.household() } catch (e: Exception) {
@@ -60,7 +63,7 @@ fun HouseholdScreen(back: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ScreenHeader("Shared household", "Share groceries, fridge items and meals", back = back)
-        Text("Everyone in this household can edit shared items. Personal data stays private.")
+        Text("Everyone in this household can edit shared items. Your own recipes stay private unless you share them.")
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         val home = state?.household
         if (state == null) CircularProgressIndicator()
@@ -74,6 +77,9 @@ fun HouseholdScreen(back: () -> Unit) {
             }
             Button(enabled = !busy, onClick = { action("POST", "") }) { Text("Create household") }
         } else {
+            val myId = home.members.find { it.email == myEmail }?.id
+            fun nameOf(id: Int): String = if (id == myId) "you" else
+                home.members.find { it.id == id }?.let { it.name.ifBlank { it.email } } ?: "a former member"
             SectionLabel("Members")
             home.members.forEach { member ->
                 Row {
@@ -93,6 +99,17 @@ fun HouseholdScreen(back: () -> Unit) {
                         Text("${invite.email} · pending", Modifier.weight(1f))
                         TextButton(onClick = { action("DELETE", "/invitations/${invite.id}") }) { Text("Revoke") }
                     }
+                }
+            }
+            SectionLabel("Shared recipes")
+            Text("Members can cook, plan and copy these. Only the owner can change them. To share one of yours, open it and choose Share with household.",
+                style = MaterialTheme.typography.bodySmall)
+            home.recipes.forEach { recipe ->
+                Row {
+                    TextButton(onClick = { openRecipe(recipe.id) }, modifier = Modifier.weight(1f)) {
+                        Text("${recipe.title} · shared by ${nameOf(recipe.ownerId)}", Modifier.fillMaxWidth())
+                    }
+                    if (recipe.ownerId == myId) TextButton(enabled = !busy, onClick = { action("DELETE", "/recipes/${recipe.id}") }) { Text("Stop sharing") }
                 }
             }
             SectionLabel("Shared items")
@@ -133,6 +150,9 @@ fun HouseholdScreen(back: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name)
                         Text(listOfNotNull(item.kind, item.detail.takeIf { it.isNotBlank() }, item.dueOn).joinToString(" · "))
+                        val byline = listOfNotNull(item.addedBy?.let { "Added by ${nameOf(it)}" }, item.updatedBy?.let { "changed by ${nameOf(it)}" })
+                        if (byline.isNotEmpty()) Text(byline.joinToString(", "), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = {
                         editing = item; kind = item.kind; name = item.name; detail = item.detail; due = item.dueOn ?: ""

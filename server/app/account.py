@@ -8,7 +8,7 @@ from datetime import datetime
 from sqlmodel import Session, col, delete, select, update
 
 from .importer import UPLOAD_DIR, ImportJob
-from .household_models import HouseholdInvite, HouseholdItem, HouseholdMember
+from .household_models import HouseholdInvite, HouseholdItem, HouseholdMember, HouseholdRecipe
 from .models import (AuthSession, Favorite, Feedback, Folder, FolderRecipe, Food, GroceryItem, GroceryTemplate, Ingredient,
                      PlanEntry, Recipe, Step, User)
 from .routes.images import IMAGE_DIR
@@ -60,6 +60,9 @@ def delete_account(session: Session, user: User) -> None:
     jobs = list(session.exec(select(ImportJob).where(ImportJob.owner_id == user.id)))
     session.exec(delete(HouseholdMember).where(HouseholdMember.user_id == user.id))
     session.exec(delete(HouseholdInvite).where(HouseholdInvite.email == user.email))
+    session.exec(delete(HouseholdRecipe).where(col(HouseholdRecipe.recipe_id).in_(recipe_ids)))
+    session.exec(update(HouseholdItem).where(HouseholdItem.added_by == user.id).values(added_by=None))
+    session.exec(update(HouseholdItem).where(HouseholdItem.updated_by == user.id).values(updated_by=None))
 
     # Unhook what stays: others' variations of these recipes, recipes using them as a prep, and
     # ingredients or food versions that point at these foods. Done by hand rather than trusting

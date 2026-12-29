@@ -8,7 +8,7 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 | Android cache and recent apps | Android's launcher activity is `singleTask`. Settings now has a user-confirmed cache clear that removes temporary files and in-memory screen data while retaining account and grocery data. Verify on a device. |
 | Weekly vulnerability patches and contributor confirmation email | Not implemented. |
 | Model update and monthly approval | Gemini Helium is the default unless overridden by the deployment. Monthly model checking and approval are not implemented. |
-| Partner collaboration | Not implemented. |
+| Partner collaboration | Done on web and Android: households with invitations, shared groceries, fridge items and meals showing who added or changed them, and recipes members choose to share. |
 | Store publishing and signing | Not done. No signed store artifact or store submission is included. |
 | Smart fridge lists and low-stock notifications | Web and Android inventory stores amount, unit, reorder threshold and dates. Low-stock items can be added to groceries. Android and browser reminders are opt-in. |
 | Cooking and grocery notifications | Android WorkManager reminders check the cooking plan and fridge when online. Browser reminders run only while the site is open. Notifications require user opt-in and OS permission. Device behavior remains unverified. |
