@@ -2,7 +2,7 @@
 
 A cooking app that keeps the whole week in one place: your recipes, a drag-and-drop
 meal planner that writes the grocery list, calories per ingredient, dish and portion,
-and batch cooking (what's in the fridge, how many portions are left).
+batch cooking, and a fridge that tells you what to cook and what to buy.
 
 There's a website and an Android app, and it's open source: use the hosted one, or run
 your own.
@@ -19,6 +19,20 @@ your own.
   by aisle, and works offline on your phone.
 - **Batch cooking and prep**: cook once, eat for days. Leftovers go to the fridge and
   count down as you eat them; prepped ingredients (rice, sauces) are tracked by weight.
+- **Fridge and grocery**: side by side, and items move both ways. Add what you have by typing
+  "Milk 1 L" or saying it, with use-by dates and a level to buy more at. Bought groceries go into
+  the fridge in one tap. Save lists you buy often as templates.
+- **What you can cook**: recipes ranked by what's in your fridge and what expires soon, with the
+  missing ingredients one tap from the grocery list. It matches ingredients by name, not amount.
+- **Shopping alerts**: what the meals of the next three days need that you don't have. Turn on
+  notifications in Settings for a daily reminder of what to buy and what to use up. Android checks
+  in the background; the website notifies while it's open.
+- **Cooking mode**: one step at a time, hands-free with "next step" and "previous step". The website
+  can read steps aloud.
+- **Shared household**: invite your partner to share groceries, fridge items, meals and the
+  recipes you choose. You see who added or changed what.
+- **Cloud sync**: a change on one device shows on your others within about 10 seconds. Grocery
+  changes made offline on Android are sent when you're back online.
 - **Meal log**: mark meals eaten or eaten out, and see calories against your daily goal.
 - **Starter recipes**: about 130 home recipes to begin with, written for Cauldron: South and
   North Indian, East and Southeast Asian, Italian, Mexican, North American, Middle Eastern and
@@ -30,8 +44,8 @@ your own.
 
 - **Website**: <https://cauldron.craftingtable.cc>. Sign in with Google.
 - **Android**: download the APK from the website's Settings page or from
-  [Releases](https://github.com/devasenan134/cauldron/releases). The app keeps itself up
-  to date.
+  [Releases](https://github.com/devasenan134/cauldron/releases). Sign in with the Google account
+  on your phone, or through the browser. The app tells you when there's a new version.
 
 See the [privacy policy](https://cauldron.craftingtable.cc/privacy) and
 [terms of service](https://cauldron.craftingtable.cc/terms). You can download all your data, or
