@@ -19,7 +19,10 @@ fun privateSetting(name: String): String? = (project.findProperty(name) as Strin
 
 android {
     namespace = "io.github.devasenan134.cauldron"
-    compileSdk = 37
+    // 37.1: what the current Compose, core-ktx and Coil are built against.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = privateSetting("appId") ?: "io.github.devasenan134.cauldron"

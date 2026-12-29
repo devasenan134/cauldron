@@ -4,9 +4,11 @@
 
 Open Settings → Shared household on the website or Android. Create a household and invite your partner using their Google account email. Your partner signs in and accepts the invitation. An invitation also permits sign-in on an invite-only server, unless the email is blocked.
 
-Members can edit shared groceries, fridge items and meals. The screen refreshes every 15 seconds while open. The owner can revoke invitations, remove members or delete the household. Members can leave. Changes use revision checks to prevent overwriting someone else's edits.
+Members can edit shared groceries, fridge items and meals. Changes show on open devices within about 10 seconds. The owner can revoke invitations, remove members or delete the household. Members can leave. Changes use revision checks to prevent overwriting someone else's edits.
 
 Use **Copy my personal lists** to share a snapshot of your own groceries, fridge inventory and upcoming meals. Copies are visible and editable by all members. They remain independent of the original personal lists. Repeating the copy skips items already copied. Deleting a shared copy allows it to be copied again. Personal recipes and account data are never copied.
+
+To share one of your own recipes, open it and choose **Share with household**. Members can cook, plan and copy it, but only you can change it. Changes you make reach them within seconds. Stop sharing at any time; leaving or deleting the household also stops it. Copies members made, and meals they already planned with it, stay with them. A shared recipe shows the names of any prepped ingredients it uses.
 
 Android kitchen reminders are opt-in under Fridge. WorkManager checks periodically, subject to Android's background scheduling. Shared grocery changes, new fridge stock, approaching expiry and today's shared meals are included. Notifications can be delayed by device power settings.
 

@@ -200,6 +200,11 @@ data class RecipeDetail(
     val notes: String = "",
     val favorite: Boolean = false,
     val folderIds: List<Int> = emptyList(),
+    /** Shared with your household: by you, or (sharedBy) by the member whose recipe it is. */
+    val householdShared: Boolean = false,
+    val sharedBy: String? = null,
+    /** Yours, and you're in a household. */
+    val canShare: Boolean = false,
     val parentId: Int? = null,
     val parentTitle: String? = null,
     val variations: List<RecipeRef> = emptyList(),

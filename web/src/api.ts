@@ -40,6 +40,11 @@ export type Step = { id: number; position: number; title: string; text: string }
 export type RecipeDetail = Omit<RecipeSummary, 'kcal_per_serving'> & {
   favorite: boolean
   folder_ids: number[]
+  /** Shared with your household: by you, or (shared_by) by the member whose recipe it is. */
+  household_shared: boolean
+  shared_by: string | null
+  /** Yours, and you're in a household. */
+  can_share: boolean
   parent_id: number | null
   parent_title: string | null
   variations: { id: number; title: string }[]
