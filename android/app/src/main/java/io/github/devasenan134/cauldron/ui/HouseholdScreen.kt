@@ -30,7 +30,8 @@ fun HouseholdScreen(back: () -> Unit) {
     var editing by remember { mutableStateOf<io.github.devasenan134.cauldron.data.HouseholdItem?>(null) }
     var confirmation by remember { mutableStateOf<Pair<String, String>?>(null) }
 
-    LaunchedEffect(Unit) {
+    val synced = app().sync.areas.collectAsState().value["household"]
+    LaunchedEffect(synced) {
         while (isActive) {
             try { state = api.household() } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e

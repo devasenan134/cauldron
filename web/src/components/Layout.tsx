@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
+import { useCloudSync } from '../sync'
 import { Avatar } from './ui'
 
 // Material icons (Apache 2.0), the same ones the app's tab bar uses.
@@ -23,6 +24,7 @@ const links = [
 ]
 
 export default function Layout() {
+  useCloudSync()
   const grocery = useQuery({ queryKey: ['grocery'], queryFn: api.grocery })
   const toBuy = grocery.data?.filter((i) => !i.checked).length ?? 0
   const badge = (to: string) => (to === '/grocery' && toBuy > 0 ? toBuy : 0) // (grocery is on Home now)

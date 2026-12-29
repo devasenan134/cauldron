@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,6 +48,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.devasenan134.cauldron.data.CloudSync
 import io.github.devasenan134.cauldron.data.Session
 import io.github.devasenan134.cauldron.data.MobileSignIn
 import io.github.devasenan134.cauldron.ui.BottomTabBar
@@ -74,6 +79,7 @@ import io.github.devasenan134.cauldron.ui.SignInScreen
 import io.github.devasenan134.cauldron.ui.TabItem
 import io.github.devasenan134.cauldron.ui.app
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 
@@ -195,6 +201,16 @@ private fun AppRoot() {
     fun remember() { saved = layers.map { it.page.save() } }
     val holder = rememberSaveableStateHolder()
     var refresh by remember { mutableIntStateOf(0) }
+    // Changes from your other devices and your household: at once when the app opens, then every few seconds.
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                if (app.sync.check()) refresh++
+                delay(CloudSync.EVERY_MS)
+            }
+        }
+    }
 
     fun open(page: Page) {
         val layer = Layer(page, nextKey++, shown = false)

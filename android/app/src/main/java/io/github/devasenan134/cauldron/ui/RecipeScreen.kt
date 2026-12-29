@@ -119,7 +119,8 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val recipe = store.recipe.collectAsState().value[id]
-    val (load, retry) = cached(recipe, id) { store.loadRecipe(id) }
+    val synced = app.sync.areas.collectAsState().value.let { a -> listOf(a["recipes"], a["foods"], a["catalog"]) }
+    val (load, retry) = cached(recipe, id, synced) { store.loadRecipe(id) }
     var editing by remember { mutableStateOf<Ingredient?>(null) }
     var pickingFood by remember { mutableStateOf<Ingredient?>(null) }
     var adding by remember { mutableStateOf(false) }

@@ -12,7 +12,7 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 | Store publishing and signing | Not done. No signed store artifact or store submission is included. |
 | Smart fridge lists and low-stock notifications | Web and Android inventory stores amount, unit, reorder threshold and dates. Low-stock items can be added to groceries. Android and browser reminders are opt-in. |
 | Cooking and grocery notifications | Android WorkManager reminders check the cooking plan and fridge when online. Browser reminders run only while the site is open. Notifications require user opt-in and OS permission. Device behavior remains unverified. |
-| Multi-device and multi-account cloud sync | Existing signed-in clients use the shared backend for one account. Partner sharing and broader multi-account sync are not implemented. |
+| Multi-device and multi-account cloud sync | Done on web and Android. Data lives in the account on the server. Open devices check `GET /api/sync` every 10 seconds and reload only what changed, including shared household changes. Changes made offline are queued for the Android grocery list only; everything else needs a connection to save. |
 | Step-by-step cooking | Web and Android have cooking step views. Web supports keyboard and read-aloud controls. Android has voice controls. Device testing remains. |
 | Spoken ingredient entry | Web and Android support speech input for fridge inventory names. Users review and save the recognized name. |
 | Git release update prompts | Android checks the GitHub releases API and links to release notes. Web and iOS update prompts are not included here. |

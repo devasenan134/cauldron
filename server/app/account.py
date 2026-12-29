@@ -13,6 +13,7 @@ from .models import (AuthSession, Favorite, Feedback, Folder, FolderRecipe, Food
                      PlanEntry, Recipe, Step, User)
 from .routes.images import IMAGE_DIR
 from .routes.inventory import InventoryItem
+from .sync import SyncVersion
 
 
 def export(session: Session, user: User) -> dict:
@@ -85,6 +86,8 @@ def delete_account(session: Session, user: User) -> None:
     session.exec(delete(Feedback).where(Feedback.user_id == user.id))
     session.exec(delete(AuthSession).where(AuthSession.user_id == user.id))
     session.delete(user)
+    session.flush()  # deleting counts as changes too: clear those versions last
+    session.exec(delete(SyncVersion).where(SyncVersion.scope == f"u:{user.id}"))
     session.commit()
 
     # Files last, once the rows are gone: photos no remaining recipe uses (a variation someone
