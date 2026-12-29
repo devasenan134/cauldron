@@ -374,7 +374,7 @@ private fun PageContent(page: Page, back: () -> Unit, open: (Page) -> Unit, open
         is Page.Folder -> FolderScreen(page.id, back = back, openRecipe = openRecipe)
         Page.Grocery -> GroceryScreen(openPlan = { toTab(Tabs.PLAN) }, back = back)
         Page.Settings -> SettingsScreen(back = back, openLibraries = { open(Page.Libraries) }, openHousehold = { open(Page.Household) })
-        Page.Household -> HouseholdScreen(back = back)
+        Page.Household -> HouseholdScreen(back = back, openRecipe = openRecipe)
         Page.Libraries -> LibrariesScreen(back = back, openRecipe = openRecipe, edit = { open(Page.Edit(it)) })
         Page.Ingredients -> IngredientsScreen(back = back, openFood = { open(Page.Food(it)) }, openRecipe = openRecipe)
         is Page.Food -> FoodScreen(page.id, back = back, openRecipe = openRecipe, created = { replace(Page.Food(it)) })

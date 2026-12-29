@@ -32,6 +32,8 @@ def _home(expr: str) -> str:
 
 _RECIPE_OWNER = "SELECT 'u:' || owner_id AS scope FROM recipe WHERE id = {row}.recipe_id"
 
+_SHARED = "SELECT 'h:' || household_id AS scope FROM householdrecipe WHERE recipe_id = "
+
 # (table, area, query for the scopes a changed row belongs to; {row} is NEW or OLD)
 WATCHED = [
     ("user", "account", _user("{row}.id")),
@@ -52,6 +54,12 @@ WATCHED = [
     ("householdmember", "household", _user("{row}.user_id")),
     ("householdinvite", "household", _home("{row}.household_id")),
     ("householdinvite", "household", "SELECT 'u:' || id AS scope FROM user WHERE email = {row}.email"),
+    # Sharing a recipe, and then every change to it, reaches the rest of the household.
+    ("householdrecipe", "household", _home("{row}.household_id")),
+    ("householdrecipe", "recipes", _home("{row}.household_id")),
+    ("recipe", "recipes", _SHARED + "{row}.id"),
+    ("ingredient", "recipes", _SHARED + "{row}.recipe_id"),
+    ("step", "recipes", _SHARED + "{row}.recipe_id"),
 ]
 
 
@@ -77,5 +85,6 @@ def versions(session: Session, user: User) -> dict[str, str]:
     found = {(v.scope, v.area): v.version for v in session.exec(
         select(SyncVersion).where((SyncVersion.scope == mine) | (SyncVersion.scope == home)))}
     out = {area: str(found.get((mine, area), 0)) for area in AREAS}
+    out["recipes"] += f".{home}.{found.get((home, 'recipes'), 0)}"
     out["household"] = f"{home}.{found.get((home, 'household'), 0)}.{found.get((mine, 'household'), 0)}"
     return out

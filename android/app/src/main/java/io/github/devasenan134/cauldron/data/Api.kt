@@ -75,6 +75,8 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
         call(method, "/household$path", payload, emptyArray())
     }
 
+    suspend fun setHouseholdRecipe(id: Int, shared: Boolean) = householdAction(if (shared) "PUT" else "DELETE", "/recipes/$id")
+
     suspend fun recipes(q: String = ""): List<RecipeSummary> = get("/recipes", "q" to q)
     suspend fun recipes(f: RecipeFilter): List<RecipeSummary> = get("/recipes", *(filterQuery(f) + ("sort" to f.sort)).toTypedArray())
     private fun filterQuery(f: RecipeFilter): List<Pair<String, String>> =
