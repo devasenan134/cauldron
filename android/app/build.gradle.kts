@@ -28,8 +28,8 @@ android {
         applicationId = privateSetting("appId") ?: "io.github.devasenan134.cauldron"
         minSdk = 28
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.18.0"
+        versionCode = 25
+        versionName = "0.19.0"
 
         // -PapiUrl=http://10.0.2.2:8766 points a build at a local test server.
         buildConfigField("String", "API_URL", "\"${privateSetting("apiUrl") ?: "https://cauldron.craftingtable.cc"}\"")

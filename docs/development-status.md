@@ -23,5 +23,5 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 - Web production build passes. It reports the existing large JavaScript chunk warning.
 - Web lint completes with existing warnings in `MealLog.tsx` and `Recipes.tsx`.
 - Inventory API lifecycle and expiry validation tests pass.
-- Android debug build passes after the cache-clear change. Version is 0.16.0 (code 22). No device or store-signing validation has been performed.
+- Android debug build passes after the cache-clear change. Version is 0.19.0 (code 25). Sync and household sharing were checked on an Android 16 emulator; store signing has not been validated.
 - Live Gemini requests and production deployment are unverified.
