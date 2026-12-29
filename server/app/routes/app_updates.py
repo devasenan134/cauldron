@@ -41,7 +41,7 @@ def latest():
     version = max(found, key=version_key)
     apk = found[version]
     notes = apk.with_suffix(".md")
-    return AppRelease(version=version, notes=notes.read_text().strip() if notes.is_file() else "", size=apk.stat().st_size)
+    return AppRelease(version=version, notes=notes.read_text(encoding="utf-8").strip() if notes.is_file() else "", size=apk.stat().st_size)
 
 
 @router.get("/releases", response_model=list[AppRelease])
@@ -51,7 +51,7 @@ def all_releases():
     out = []
     for version in sorted(found, key=version_key, reverse=True):
         notes = found[version].with_suffix(".md")
-        out.append(AppRelease(version=version, notes=notes.read_text().strip() if notes.is_file() else "", size=found[version].stat().st_size))
+        out.append(AppRelease(version=version, notes=notes.read_text(encoding="utf-8").strip() if notes.is_file() else "", size=found[version].stat().st_size))
     return out
 
 

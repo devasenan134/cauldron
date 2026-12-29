@@ -41,7 +41,7 @@ USER_AGENT = "Cauldron/1.0 (https://github.com/devasenan134/cauldron; starter re
 
 
 def load() -> list[dict]:
-    return json.loads(FILE.read_text())
+    return json.loads(FILE.read_text(encoding="utf-8"))
 
 
 def ingredient(line: str, group: str | None) -> IngredientIn:

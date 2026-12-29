@@ -9,7 +9,7 @@ from ..db import get_session
 from ..deps import current_user
 from ..models import Favorite, Folder, FolderRecipe, Ingredient, PlanEntry, Recipe, Step, User
 from ..recipe_edit import RecipeIn, save_recipe
-from .recipes import RecipeSummary, not_library, nutrition_for, owned_recipe
+from .recipes import RecipeSummary, not_library, nutrition_for, owned_recipe, visible
 
 router = APIRouter()
 
@@ -97,9 +97,9 @@ class CatalogOut(SQLModel):
     folders: list[FolderOut]
 
 
-def folder_out(session: Session, folder: Folder) -> FolderOut:
+def folder_out(session: Session, folder: Folder, user: User) -> FolderOut:
     rows = session.exec(select(Recipe).join(FolderRecipe, FolderRecipe.recipe_id == Recipe.id)
-                        .where(FolderRecipe.folder_id == folder.id, Recipe.hidden == False).order_by(col(FolderRecipe.added_at).desc())).all()  # noqa: E712
+                        .where(FolderRecipe.folder_id == folder.id, visible(user)).order_by(col(FolderRecipe.added_at).desc())).all()
     return FolderOut(id=folder.id, name=folder.name, count=len(rows), covers=[r.image_url for r in rows if r.image_url][:4])
 
 
@@ -108,10 +108,10 @@ def catalog(session: Session = Depends(get_session), user: User = Depends(curren
     mine = list(session.exec(select(Recipe).where(Recipe.owner_id == user.id, not_library())
                              .order_by(col(Recipe.updated_at).desc())))
     favs = list(session.exec(select(Recipe).join(Favorite, Favorite.recipe_id == Recipe.id)
-                             .where(Favorite.owner_id == user.id, Recipe.hidden == False)  # noqa: E712
+                             .where(Favorite.owner_id == user.id, visible(user))
                              .order_by(col(Favorite.created_at).desc())))
     folders = session.exec(select(Folder).where(Folder.owner_id == user.id).order_by(Folder.name)).all()
-    return CatalogOut(mine=summaries(session, mine, user), favorites=summaries(session, favs, user), folders=[folder_out(session, f) for f in folders])
+    return CatalogOut(mine=summaries(session, mine, user), favorites=summaries(session, favs, user), folders=[folder_out(session, f, user) for f in folders])
 
 
 @router.put("/favorites/{recipe_id}")
@@ -149,7 +149,7 @@ def create_folder(body: FolderIn, session: Session = Depends(get_session), user:
     session.add(folder)
     session.commit()
     session.refresh(folder)
-    return folder_out(session, folder)
+    return folder_out(session, folder, user)
 
 
 @router.patch("/folders/{folder_id}", response_model=FolderOut)
@@ -159,7 +159,7 @@ def rename_folder(folder_id: int, body: FolderIn, session: Session = Depends(get
         folder.name = body.name.strip()
         session.add(folder)
         session.commit()
-    return folder_out(session, folder)
+    return folder_out(session, folder, user)
 
 
 @router.delete("/folders/{folder_id}")
@@ -180,7 +180,7 @@ class FolderDetail(SQLModel):
 def get_folder(folder_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)):
     folder = owned_folder(session, folder_id, user)
     rows = list(session.exec(select(Recipe).join(FolderRecipe, FolderRecipe.recipe_id == Recipe.id)
-                             .where(FolderRecipe.folder_id == folder.id, Recipe.hidden == False).order_by(col(FolderRecipe.added_at).desc())))  # noqa: E712
+                             .where(FolderRecipe.folder_id == folder.id, visible(user)).order_by(col(FolderRecipe.added_at).desc())))
     return FolderDetail(id=folder.id, name=folder.name, recipes=summaries(session, rows, user))
 
 

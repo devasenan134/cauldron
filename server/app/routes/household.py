@@ -6,12 +6,13 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import update
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Field, Session, SQLModel, select
+from sqlmodel import Field, Session, SQLModel, col, delete, select
 
 from ..db import get_session
 from ..deps import current_user
-from ..household_models import Household, HouseholdInvite, HouseholdItem, HouseholdMember, timestamp
+from ..household_models import Household, HouseholdInvite, HouseholdItem, HouseholdMember, HouseholdRecipe, timestamp
 from ..models import GroceryItem, PlanEntry, Recipe, User
+from .recipes import LIBRARY_SOURCES, owned_recipe
 from ..users import blocked_emails
 
 router = APIRouter(prefix="/household", tags=["household"])
@@ -65,7 +66,12 @@ def state(session: Session = Depends(get_session), user: User = Depends(current_
             select(HouseholdInvite).where(HouseholdInvite.household_id == home.id))]
     items = session.exec(select(HouseholdItem).where(HouseholdItem.household_id == home.id)
                          .order_by(HouseholdItem.id)).all()
-    return {"household": {"id": home.id, "is_owner": home.owner_id == user.id, "members": people,
+    recipes = session.exec(select(Recipe).join(HouseholdRecipe, HouseholdRecipe.recipe_id == Recipe.id)
+                           .where(HouseholdRecipe.household_id == home.id, Recipe.hidden == False)  # noqa: E712
+                           .order_by(Recipe.title)).all()
+    return {"household": {"recipes": [{"id": r.id, "title": r.title, "image_url": r.image_url, "owner_id": r.owner_id}
+                                      for r in recipes],
+                          "id": home.id, "is_owner": home.owner_id == user.id, "members": people,
                           "pending": pending, "items": [i.model_dump(mode="json", exclude={"source_key"}) for i in items]},
             "invitations": invitations}
 
@@ -140,6 +146,10 @@ def remove_member(user_id: int, session: Session = Depends(get_session), user: U
     if not member:
         raise HTTPException(404, "Member not found")
     session.delete(member)
+    # Their recipes go with them; items they added stay, as the household's.
+    session.exec(delete(HouseholdRecipe).where(
+        HouseholdRecipe.household_id == home.id,
+        col(HouseholdRecipe.recipe_id).in_(select(Recipe.id).where(Recipe.owner_id == user_id))))
     save(session)
     return {"ok": True}
 
@@ -153,6 +163,31 @@ def leave(session: Session = Depends(get_session), user: User = Depends(current_
 def delete_home(session: Session = Depends(get_session), user: User = Depends(current_user)):
     home = current_household(session, user, owner=True)
     session.delete(home)  # SQLite foreign keys cascade to members, invitations and items.
+    save(session)
+    return {"ok": True}
+
+
+@router.put("/recipes/{recipe_id}")
+def share_recipe(recipe_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    """Show one of your recipes to the household."""
+    home = current_household(session, user)
+    recipe = owned_recipe(session, recipe_id, user, edit=True)
+    if recipe.source in LIBRARY_SOURCES:
+        raise HTTPException(422, "Library recipes aren't yours to share")
+    if not session.exec(select(HouseholdRecipe).where(HouseholdRecipe.household_id == home.id,
+                                                      HouseholdRecipe.recipe_id == recipe.id)).first():
+        session.add(HouseholdRecipe(household_id=home.id, recipe_id=recipe.id))
+        save(session)
+    return {"ok": True}
+
+
+@router.delete("/recipes/{recipe_id}")
+def unshare_recipe(recipe_id: int, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    """Stop sharing your recipe. Copies members made, and meals they already planned, stay."""
+    home = current_household(session, user)
+    owned_recipe(session, recipe_id, user, edit=True)
+    session.exec(delete(HouseholdRecipe).where(HouseholdRecipe.household_id == home.id,
+                                               HouseholdRecipe.recipe_id == recipe_id))
     save(session)
     return {"ok": True}
 
@@ -180,7 +215,7 @@ def clean(body: ItemIn) -> dict:
 @router.post("/items")
 def add_item(body: ItemIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
     home = current_household(session, user)
-    item = HouseholdItem(household_id=home.id, **clean(body))
+    item = HouseholdItem(household_id=home.id, added_by=user.id, **clean(body))
     session.add(item)
     save(session)
     session.refresh(item)
@@ -200,7 +235,7 @@ def import_personal(session: Session = Depends(get_session), user: User = Depend
         key = f"{user.id}:{kind}:{source_id}"
         if key not in existing and name.strip():
             session.add(HouseholdItem(household_id=home.id, kind=kind, name=name.strip()[:160],
-                                      detail=detail[:500], due_on=due, checked=checked, source_key=key))
+                                      detail=detail[:500], due_on=due, checked=checked, source_key=key, added_by=user.id))
             existing.add(key)
             count += 1
 
@@ -221,7 +256,7 @@ def update_item(item_id: int, body: ItemUpdate, session: Session = Depends(get_s
     home = current_household(session, user)
     result = session.exec(update(HouseholdItem).where(HouseholdItem.id == item_id,
         HouseholdItem.household_id == home.id, HouseholdItem.revision == body.revision)
-        .values(**clean(body), revision=body.revision + 1, updated_at=timestamp()))
+        .values(**clean(body), revision=body.revision + 1, updated_at=timestamp(), updated_by=user.id))
     if result.rowcount != 1:
         session.rollback()
         raise HTTPException(409, "Item changed or was removed. Refresh and try again.")

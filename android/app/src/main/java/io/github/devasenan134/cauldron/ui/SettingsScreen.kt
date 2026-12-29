@@ -125,6 +125,20 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
 
+            SectionLabel("Cloud sync")
+            Card {
+                val checkedAt by app.sync.checkedAt.collectAsState()
+                val failed by app.sync.failed.collectAsState()
+                val waiting by app.grocery.pending.collectAsState()
+                Text(if (failed) "Can't reach the server" else if (checkedAt == null) "Connecting…" else "Up to date", fontWeight = FontWeight.SemiBold)
+                Text(listOfNotNull(
+                    checkedAt?.let { "Last checked ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(it)}." },
+                    if (waiting > 0) "$waiting grocery changes waiting to be sent." else null,
+                    "Your recipes, plans, lists and fridge are saved to your account and update on every device you're signed in on.",
+                ).joinToString(" "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { app.scope.launch { app.sync.check() } }, modifier = Modifier.padding(top = 8.dp)) { Text("Sync now", color = C.ink) }
+            }
+
             SectionLabel("Appearance")
             Card {
                 Text("Theme", fontWeight = FontWeight.SemiBold)

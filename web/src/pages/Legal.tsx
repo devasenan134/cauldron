@@ -102,7 +102,9 @@ export function Privacy() {
         <li>Your data is never sold, rented or shared for marketing.</li>
       </UL>
       <P>
-        Your recipes, plans and lists are private to your account. The recipe library everyone sees is written
+        Your recipes, plans and lists are private to your account, unless you join a household: its members see its
+        shared lists, each other's name and email, and the recipes you choose to share. You can stop sharing or leave at
+        any time. The recipe library everyone sees is written
         by Cauldron, not by other users. As the administrator, Devasenan can technically reach the database, and
         only looks at it to keep the service running or when you ask for help.
       </P>
