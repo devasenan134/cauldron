@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.devasenan134.cauldron.BuildConfig
 import io.github.devasenan134.cauldron.data.AppRelease
 import io.github.devasenan134.cauldron.data.Session
+import io.github.devasenan134.cauldron.data.clearGoogleState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,7 +96,6 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
         ScreenHeader("Settings", back = back)
         Column(Modifier.verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp)) {
             SectionLabel("Account")
-            OutlinedButton(onClick = openHousehold, modifier = Modifier.fillMaxWidth()) { Text("Shared household") }
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(52.dp)
@@ -109,6 +109,7 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
                     onClick = {
                         app.scope.launch {
                             runCatching { app.api.signOut() }
+                            clearGoogleState(context)
                             app.signOutLocally()
                         }
                     },
@@ -137,6 +138,25 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
                     "Your recipes, plans, lists and fridge are saved to your account and update on every device you're signed in on.",
                 ).joinToString(" "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedButton(onClick = { app.scope.launch { app.sync.check() } }, modifier = Modifier.padding(top = 8.dp)) { Text("Sync now", color = C.ink) }
+            }
+
+            SectionLabel("Household")
+            Card {
+                Row(Modifier.fillMaxWidth().pressable(openHousehold, 0.98f), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Shared household", fontWeight = FontWeight.SemiBold)
+                        Text("Invite a partner and share groceries, fridge items and meal plans.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text("›", fontSize = 22.sp, color = C.muted)
+                }
+            }
+
+            SectionLabel("Kitchen notifications")
+            Card {
+                Text("What to buy for the meals coming up, what's running low, and what to use before it expires.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ReminderToggle(Modifier.padding(top = 8.dp))
             }
 
             SectionLabel("Appearance")
@@ -268,6 +288,7 @@ private fun DeleteAccountDialog(onDismiss: () -> Unit) {
                 app.scope.launch {
                     try {
                         app.api.deleteAccount()
+                        clearGoogleState(context)
                         app.signOutLocally()
                     } catch (e: Exception) {
                         error = e.friendly(); busy = false
@@ -413,7 +434,7 @@ fun PatchNotes(notes: String, modifier: Modifier = Modifier, foldAt: Int = 4) {
 }
 
 @Composable
-private fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Surface(color = C.surface, shape = RoundedCornerShape(24.dp), border = BorderStroke(1.dp, C.line), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), content = content)
     }

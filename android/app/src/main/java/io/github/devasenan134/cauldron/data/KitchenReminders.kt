@@ -25,6 +25,8 @@ object KitchenReminders {
     private const val WORK = "kitchen-reminders"
     private const val PREFS = "kitchen-reminders"
     const val CHANNEL = "kitchen"
+    /** On the intent of a shopping notification: opens the grocery list. */
+    const val OPEN_GROCERY = "open-grocery"
 
     fun enabled(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)
 
@@ -41,18 +43,18 @@ object KitchenReminders {
         }
     }
 
-    fun send(context: Context, key: String, text: String) {
+    fun send(context: Context, key: String, text: String, title: String = "Cauldron kitchen reminder", grocery: Boolean = false) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!enabled(context) || prefs.getBoolean(key, false) || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, "Kitchen reminders", NotificationManager.IMPORTANCE_DEFAULT))
         }
-        val intent = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java),
+        val intent = PendingIntent.getActivity(context, if (grocery) 1 else 0, Intent(context, MainActivity::class.java).putExtra(OPEN_GROCERY, grocery),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Cauldron kitchen reminder").setContentText(text)
+            .setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(intent).setAutoCancel(true).build()
         try {
@@ -73,15 +75,22 @@ class KitchenReminderWorker(context: Context, params: WorkerParameters) : Corout
         return try {
             val stock = app.api.inventory()
             val plan = app.api.plan(day.toString(), 1)
-            for (item in stock) {
-                if (item.quantity <= item.reorderAt)
-                    KitchenReminders.send(applicationContext, "${prefix}low-${item.id}-$day", "${item.name} is running low. Consider adding it to groceries.")
-                if (item.stockedOn == day.toString())
-                    KitchenReminders.send(applicationContext, "${prefix}stock-${item.id}-$day", "${item.name} was stocked today.")
-                val expiry = item.expiresOn?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                if (expiry != null && !expiry.isAfter(day.plusDays(3)))
-                    KitchenReminders.send(applicationContext, "${prefix}expiry-${item.id}-$expiry", "${item.name} has a recorded expiry of $expiry.")
+            // Null on a server from before shopping alerts.
+            val shopping = runCatching { app.api.shoppingAlerts() }.getOrNull()
+            if (shopping != null && shopping.total > 0) {
+                val names = shopping.needs.map { it.name } + shopping.low
+                val list = names.take(5).joinToString(", ") + if (names.size > 5) " and ${names.size - 5} more" else ""
+                KitchenReminders.send(applicationContext, "${prefix}shopping-$day", "${shopping.body} $list.", shopping.title, grocery = true)
             }
+            for (item in stock) {
+                if (shopping == null && item.quantity <= item.reorderAt)
+                    KitchenReminders.send(applicationContext, "${prefix}low-${item.id}-$day", "${item.name} is running low. Consider adding it to groceries.")
+            }
+            // One notification a day for all of it, not one per item.
+            val soon = stock.filter { it.quantity > 0 && it.expiresOn != null && it.expiresOn <= day.plusDays(3).toString() }.sortedBy { it.expiresOn }
+            if (soon.isNotEmpty()) KitchenReminders.send(applicationContext, "${prefix}expiry-$day", soon.joinToString(", ") {
+                it.name + when { it.expiresOn!! < day.toString() -> " (expired)"; it.expiresOn == day.toString() -> " (today)"; else -> "" }
+            } + ".", "Use soon")
             for (entry in plan.days[day.toString()].orEmpty()) {
                 if (entry.status == null && !entry.isPrep && entry.recipeId != null)
                     KitchenReminders.send(applicationContext, "${prefix}cook-${entry.id}-$day", "${entry.title} is on today's cooking plan.")

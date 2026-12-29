@@ -4,6 +4,7 @@ import android.app.Application
 import io.github.devasenan134.cauldron.data.Api
 import io.github.devasenan134.cauldron.data.CloudSync
 import io.github.devasenan134.cauldron.data.GroceryRepo
+import io.github.devasenan134.cauldron.data.Kitchen
 import io.github.devasenan134.cauldron.data.Store
 import io.github.devasenan134.cauldron.data.Session
 import io.github.devasenan134.cauldron.data.Updates
@@ -45,7 +46,11 @@ class CauldronApp : Application() {
         private set
     lateinit var sync: CloudSync
         private set
+    lateinit var kitchen: Kitchen
+        private set
 
+    /** A shopping notification was tapped: show the grocery list. */
+    val openGrocery = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** A link shared to Cauldron from another app (YouTube, Instagram), waiting to be imported. */
     val sharedLink = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     /** A file shared to Cauldron (a PDF, a photo of a recipe, a YAML/JSON recipe), waiting to be imported. */
@@ -59,6 +64,7 @@ class CauldronApp : Application() {
         updates = Updates(this, api)
         store = Store(api)
         sync = CloudSync(api, store, grocery, session)
+        kitchen = Kitchen(api, grocery)
         publishShareShortcut()
         scope.launch {
             session.load()
@@ -90,6 +96,7 @@ class CauldronApp : Application() {
         KitchenReminders.setEnabled(this, false)
         grocery.clear()
         store.clear()
+        kitchen.clear()
         sync.clear()
         session.signedOut()
     }

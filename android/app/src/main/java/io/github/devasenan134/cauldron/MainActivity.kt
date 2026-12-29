@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.devasenan134.cauldron.data.CloudSync
 import io.github.devasenan134.cauldron.data.Session
+import io.github.devasenan134.cauldron.data.KitchenReminders
 import io.github.devasenan134.cauldron.data.MobileSignIn
 import io.github.devasenan134.cauldron.ui.BottomTabBar
 import io.github.devasenan134.cauldron.ui.C
@@ -87,6 +88,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         MobileSignIn.receive(application as CauldronApp, intent)
+        if (intent.getBooleanExtra(KitchenReminders.OPEN_GROCERY, false)) (application as CauldronApp).openGrocery.value = true
         sharedLink(intent)?.let { (application as CauldronApp).sharedLink.value = it }
         sharedFile(intent)?.let { (application as CauldronApp).sharedFile.value = it }
     }
@@ -96,6 +98,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as CauldronApp
         MobileSignIn.receive(app, intent)
+        if (savedInstanceState == null && intent.getBooleanExtra(KitchenReminders.OPEN_GROCERY, false)) app.openGrocery.value = true
         sharedLink(intent)?.let { app.sharedLink.value = it }
         sharedFile(intent)?.let { app.sharedFile.value = it }
         setContent {
@@ -185,11 +188,12 @@ private fun AppRoot() {
     val app = app()
     val scope = rememberCoroutineScope()
     val update by app.updates.available.collectAsState()
+    val groceries by app.grocery.items.collectAsState()
     val tabs = listOf(
         TabItem(Tabs.HOME, "Home", Icons.Outlined.Explore),
         TabItem(Tabs.RECIPES, "Recipes", Icons.AutoMirrored.Outlined.MenuBook),
         TabItem(Tabs.PLAN, "Plan", Icons.Outlined.CalendarMonth),
-        TabItem(Tabs.FRIDGE, "Fridge", Icons.Outlined.Kitchen),
+        TabItem(Tabs.FRIDGE, "Fridge", Icons.Outlined.Kitchen, badge = groceries.count { !it.checked }),
         TabItem(Tabs.PROFILE, "Profile", Icons.Outlined.AccountCircle, dot = update != null),
     )
 
@@ -211,6 +215,9 @@ private fun AppRoot() {
             }
         }
     }
+
+    LaunchedEffect(refresh) { app.kitchen.load() }
+    var grocery by rememberSaveable { mutableStateOf(false) } // the Fridge tab's other half
 
     fun open(page: Page) {
         val layer = Layer(page, nextKey++, shown = false)
@@ -235,6 +242,9 @@ private fun AppRoot() {
         refresh++
         if (t !in visited) visited = visited + t
     }
+    fun openFridge(list: Boolean) { grocery = list; goTab(Tabs.FRIDGE) }
+    val fromNotification by app.openGrocery.collectAsState()
+    LaunchedEffect(fromNotification) { if (fromNotification) { app.openGrocery.value = false; openFridge(true) } }
     val openRecipe: (Int) -> Unit = { open(Page.Recipe(it)) }
     var importing by remember { mutableStateOf(false) }
     val shared by app.sharedLink.collectAsState()
@@ -306,10 +316,11 @@ private fun AppRoot() {
                         if (dim > 0f) Box(Modifier.fillMaxSize().zIndex(3f).background(Color.Black.copy(alpha = dim)))
                         holder.SaveableStateProvider("tab:$t") {
                             when (t) {
-                                Tabs.HOME -> HomeScreen(openRecipe = openRecipe, openTab = { goTab(it) }, openGrocery = { open(Page.Grocery) })
+                                Tabs.HOME -> HomeScreen(openRecipe = openRecipe, openTab = { if (it == Tabs.FRIDGE) openFridge(false) else goTab(it) }, openGrocery = { open(Page.Grocery) })
                                 Tabs.RECIPES -> RecipesScreen(openRecipe = openRecipe, newRecipe = { open(Page.Edit(null)) }, importRecipe = { importing = true })
                                 Tabs.PLAN -> PlannerScreen(openRecipe = openRecipe, openGrocery = { open(Page.Grocery) })
-                                Tabs.FRIDGE -> FridgeScreen(openRecipe = openRecipe)
+                                Tabs.FRIDGE -> if (grocery) GroceryScreen(openPlan = { goTab(Tabs.PLAN) }, back = null, openFridge = { grocery = false })
+                                    else FridgeScreen(openRecipe = openRecipe, openGrocery = { grocery = true })
                                 Tabs.PROFILE -> ProfileScreen(openRecipe = openRecipe, openFolder = { open(Page.Folder(it)) }, openIngredients = { open(Page.Ingredients) })
                             }
                         }
@@ -341,7 +352,7 @@ private fun AppRoot() {
                                         val idx = layers.indexOf(layer)
                                         if (idx >= 0) { layers[idx] = Layer(page, nextKey++, shown = true); holder.removeState(layer.key); remember() }
                                     },
-                                    toTab = { goTab(it) })
+                                    toTab = { if (it == Tabs.FRIDGE) openFridge(false) else goTab(it) })
                             }
                         }
                     }
@@ -372,7 +383,7 @@ private fun PageContent(page: Page, back: () -> Unit, open: (Page) -> Unit, open
             saved = { id -> if (page.id == null) replace(Page.Recipe(id)) else back() },
             deleted = { toTab(Tabs.RECIPES) })
         is Page.Folder -> FolderScreen(page.id, back = back, openRecipe = openRecipe)
-        Page.Grocery -> GroceryScreen(openPlan = { toTab(Tabs.PLAN) }, back = back)
+        Page.Grocery -> GroceryScreen(openPlan = { toTab(Tabs.PLAN) }, back = back, openFridge = { toTab(Tabs.FRIDGE) })
         Page.Settings -> SettingsScreen(back = back, openLibraries = { open(Page.Libraries) }, openHousehold = { open(Page.Household) })
         Page.Household -> HouseholdScreen(back = back, openRecipe = openRecipe)
         Page.Libraries -> LibrariesScreen(back = back, openRecipe = openRecipe, edit = { open(Page.Edit(it)) })

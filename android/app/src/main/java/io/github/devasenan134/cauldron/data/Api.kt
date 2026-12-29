@@ -5,6 +5,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNamingStrategy
 import kotlinx.serialization.json.JsonObject
@@ -17,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 /** The session is missing or expired: the app goes back to the sign-in screen. */
@@ -62,7 +65,18 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
 
     // --- recipes
     suspend fun inventory(): List<InventoryItem> = get("/inventory")
-    suspend fun inventorySuggestions(): List<InventorySuggestion> = get("/inventory/suggestions/recipes")
+    suspend fun cookIdeas(): List<CookIdea> = get("/inventory/suggestions/cook", "day" to LocalDate.now().toString())
+    /** What the meals planned for the next three days need that isn't in the fridge or the cart. */
+    suspend fun shoppingAlerts(): ShoppingAlerts = get("/shopping/alerts", "day" to LocalDate.now().toString(), "days" to "3")
+    /** Everything the alert lists goes on the grocery list. */
+    suspend fun addNeeded(): ShoppingAlerts = post("/shopping/alerts/add", buildJsonObject { put("day", LocalDate.now().toString()); put("days", 3) })
+    /** Bought: from the grocery list to the fridge (null: everything ticked off). */
+    suspend fun toFridge(ids: List<Int>?) {
+        post<JsonElement>("/grocery/to-fridge", buildJsonObject {
+            put("day", LocalDate.now().toString())
+            if (ids != null) put("ids", JsonArray(ids.map { JsonPrimitive(it) }))
+        })
+    }
     suspend fun saveInventory(item: InventoryItem): InventoryItem {
         val body = json.encodeToJsonElement(InventoryItem.serializer(), item) as JsonObject
         return if (item.id == 0) post("/inventory", body) else put("/inventory/${item.id}", body)
