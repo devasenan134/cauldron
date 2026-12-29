@@ -31,7 +31,7 @@ export default function Libraries() {
   const info = TABS.find((t) => t.name === tab)!
 
   return (
-    <div className="rise mx-auto max-w-3xl">
+    <div className="rise">
       <Link to="/settings" className="press inline-flex items-center gap-1 rounded-full bg-paper px-4 py-2 text-sm font-semibold ring-1 ring-stone-200">← Settings</Link>
       <h1 className="mt-4 font-display text-4xl font-extrabold sm:text-5xl">Recipe libraries</h1>
 

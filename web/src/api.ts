@@ -1,3 +1,5 @@
+import { today } from './dates'
+
 export type Macros = { kcal: number; protein: number; fat: number; carbs: number }
 
 export type RecipeSummary = {
@@ -158,6 +160,26 @@ export type Cooked = { day: string; entry_id: number; servings: number; batch: n
 export type FolderSummary = { id: number; name: string; count: number; covers: string[] }
 export type Catalog = { mine: RecipeSummary[]; favorites: RecipeSummary[]; folders: FolderSummary[] }
 export type TemplateItem = { name: string; amount: string; aisle: string }
+/** Something in the fridge you track yourself (not a cooked batch or a prep). */
+export type InventoryItem = {
+  id: number; name: string; quantity: number; unit: string
+  stocked_on: string; expires_on: string | null; reorder_at: number
+}
+/** A recipe you could cook with what's in the fridge. */
+export type CookIdea = {
+  id: number; title: string; image_url: string | null; total_minutes: number | null
+  have: string[]; missing: string[]; use_soon: string[]
+  /** Spices it takes that aren't in the fridge list: worth a look, not counted as missing. */
+  cupboard: string[]
+}
+/** What the meals planned for the next days need that you don't have. */
+export type ShoppingAlerts = {
+  until: string; meals: number; first_day: string | null
+  needs: { name: string; amount: string; in_fridge: string; aisle: string; meals: string[]; on_list: boolean }[]
+  cupboard: string[]
+  low: string[]
+}
+
 export type GroceryTemplate = { id: number; name: string; items: TemplateItem[] }
 
 /** Settings → Recipe libraries (the owner): everyone = the starter recipes, guests = Cook Well. */
@@ -302,6 +324,16 @@ export const api = {
     request<{ ok: boolean }>(on ? 'PUT' : 'DELETE', `/folders/${folderId}/recipes/${recipeId}`),
   /** Your copy of a recipe, saved as [body] (the editor's form). */
   makeVariation: (id: number, body?: RecipeIn) => request<{ id: number }>('POST', `/recipes/${id}/variation`, body),
+  inventory: () => request<InventoryItem[]>('GET', '/inventory'),
+  saveInventory: (id: number | null, item: Omit<InventoryItem, 'id'>) =>
+    request<InventoryItem>(id == null ? 'POST' : 'PUT', id == null ? '/inventory' : `/inventory/${id}`, item),
+  deleteInventory: (id: number) => request<{ ok: boolean }>('DELETE', `/inventory/${id}`),
+  cookIdeas: () => request<CookIdea[]>('GET', `/inventory/suggestions/cook?day=${today()}`),
+  shoppingAlerts: () => request<ShoppingAlerts>('GET', `/shopping/alerts?day=${today()}&days=3`),
+  /** Everything the alert lists goes on the grocery list. */
+  addNeeded: () => request<ShoppingAlerts>('POST', '/shopping/alerts/add', { day: today(), days: 3 }),
+  /** Bought: from the grocery list to the fridge (default: everything ticked off). */
+  toFridge: (ids?: number[]) => request<{ moved: number }>('POST', '/grocery/to-fridge', { ids, day: today() }),
   templates: () => request<GroceryTemplate[]>('GET', '/grocery/templates'),
   saveTemplate: (id: number | null, name: string, items: Partial<TemplateItem>[]) =>
     id == null ? request<GroceryTemplate>('POST', '/grocery/templates', { name, items }) : request<GroceryTemplate>('PUT', `/grocery/templates/${id}`, { name, items }),

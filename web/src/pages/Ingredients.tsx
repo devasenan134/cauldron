@@ -21,7 +21,7 @@ export default function Ingredients() {
   const yours = library.data?.filter((f) => f.edited || f.own).length ?? 0
 
   return (
-    <div className="rise mx-auto max-w-4xl">
+    <div className="rise">
       <PageHeader title="Ingredients" subtitle={library.data ? `${library.data.length} foods · macros per 100 g` : 'Loading…'}
         actions={<Button onClick={() => navigate('/ingredients/new')}>＋ Add a food</Button>} />
       <p className="-mt-3 mb-5 max-w-2xl text-stone-500">

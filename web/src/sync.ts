@@ -8,8 +8,9 @@ type Areas = Record<string, string>
 
 const EVERY = 10_000 // ms, while the tab is visible
 
-const PLAN = ['plan', 'batches', 'prep-stock', 'profile', 'cooked']
-const RECIPES = ['recipes', 'recipe', 'preps', 'catalog', 'folder', 'library', 'inventory-recipes', 'food-library', 'food', 'unlinked']
+const KITCHEN = ['cook-ideas', 'shopping-alerts']
+const PLAN = [...KITCHEN, 'plan', 'batches', 'prep-stock', 'profile', 'cooked']
+const RECIPES = ['recipes', 'recipe', 'preps', 'catalog', 'folder', 'library', 'food-library', 'food', 'unlinked']
 /** The queries to reload when an area changes. Plans show recipes, and recipes count foods. */
 const QUERIES: Record<string, string[]> = {
   account: ME,
@@ -17,9 +18,9 @@ const QUERIES: Record<string, string[]> = {
   recipes: [...RECIPES, ...PLAN],
   foods: [...RECIPES, ...PLAN, 'foods'],
   catalog: ['catalog', 'folder', 'recipe', 'profile'],
-  grocery: ['grocery', 'templates'],
-  inventory: ['inventory', 'inventory-recipes'],
-  household: ['household'],
+  grocery: ['grocery', 'templates', 'shopping-alerts'],
+  inventory: ['inventory', ...KITCHEN],
+  household: ['household', ...KITCHEN],
 }
 
 export function useSyncStatus() {

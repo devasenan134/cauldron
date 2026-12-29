@@ -46,8 +46,11 @@ from .recipe_edit import IngredientIn, RecipeIn, StepIn, save_recipe
 log = logging.getLogger("cauldron.import")
 
 GEMINI_KEY = os.environ.get("CAULDRON_GEMINI_KEY", "")
-GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL", "gemini-4-neon")
-GEMINI_FALLBACK = os.environ.get("CAULDRON_GEMINI_FALLBACK", "gemini-3.5-flash-lite")  # when the main one is rate-limited
+# Helium: Google's newest at watching video, and on the free tier (Neon and Carbon aren't, so a free key
+# never got an answer from them).
+GEMINI_MODEL = os.environ.get("CAULDRON_GEMINI_MODEL") or "gemini-helium"
+# Tried in order when the main one is rate-limited or not available to this key. Commas between them.
+GEMINI_FALLBACK = os.environ.get("CAULDRON_GEMINI_FALLBACK") or "gemini-4-hydrogen,gemini-3.5-flash-lite"
 GEMINI = "https://generativelanguage.googleapis.com"
 # Netscape cookies file exported from a browser signed in to Instagram (Reels often need it).
 COOKIES = os.environ.get("CAULDRON_COOKIES", str(DB_PATH.parent / "cookies.txt"))
@@ -64,6 +67,9 @@ TEXT_MAX = 400_000  # characters
 BROWSER = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36",
            "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.8", "Accept-Language": "en;q=0.9"}
 MAX_SECONDS = 45 * 60
+# Up to this long, a video is read at full detail: amounts and steps are often small text on screen.
+# Four times the tokens of low detail, which a long video can't spare on the free quota.
+SHARP_SECONDS = 5 * 60
 
 _one_at_a_time = threading.Lock()
 
@@ -582,7 +588,11 @@ def download(url: str, tmp: str) -> Path:
 
 # The parts of the rules every kind of import shares.
 RULES = """- Group ingredients into sections when the recipe has parts ("Marinade", "Sauce", "To serve").
-- Steps: short, clear instructions in order, each with an optional short title.
+- Steps: every step needed to cook it, in the order it's done, each with an optional short title.
+  One stage of the cooking per step, in short, clear sentences that say what to do. Keep the heat or
+  oven temperature, the times, the amounts used at that point and the sign that it's done ("until
+  golden"), when the source gives them. Include prep, marinating and resting. Never invent a
+  temperature or time, and leave out chat, tips to subscribe and anything that isn't cooking.
 - servings: how many portions it makes (a number). total_minutes: the total time if said or clear.
 - category: one of Breakfast, Lunch, Dinner, Side, Snack, Dessert, Drink. cuisine: e.g. Indian, Mexican.
 - tags: pick any that fit from: Easy, Level Up, Chicken, Beef, Pork, Eggs, Seafood, Vegetarian, Stir Fry,
@@ -746,24 +756,33 @@ def gemini_recipe(info: dict, kind: str, url: str, media: Path | None) -> dict:
         else:
             video = {"file_data": {"file_uri": upload(http, media, "video/mp4"), "mime_type": "video/mp4"}}
     return ask_gemini([video, {"text": prompt}], "the video",
-                      # a long video at full detail would use a lot of the free quota
-                      mediaResolution="MEDIA_RESOLUTION_LOW")
+                      mediaResolution=video_detail(info.get("duration")))
+
+
+def video_detail(seconds: float | None) -> str:
+    return "MEDIA_RESOLUTION_HIGH" if seconds and seconds <= SHARP_SECONDS else "MEDIA_RESOLUTION_LOW"
+
+
+def models() -> list[str]:
+    return list(dict.fromkeys(m.strip() for m in [GEMINI_MODEL, *GEMINI_FALLBACK.split(",")] if m.strip()))
 
 
 def ask_gemini(parts: list[dict], what: str, tools: list | None = None, **config) -> dict:
-    """Ask for the recipe in SCHEMA's shape; falls back to the lighter model when rate-limited."""
+    """Ask for the recipe in SCHEMA's shape; falls back to the next model when one is rate-limited."""
     body = {
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": SCHEMA} | config,
     } | ({"tools": tools} if tools else {})
     with httpx.Client(timeout=httpx.Timeout(300, connect=20), headers={"x-goog-api-key": GEMINI_KEY}) as http:
         last = None
-        for model in dict.fromkeys([GEMINI_MODEL, GEMINI_FALLBACK]):
+        for model in models():
             for attempt in range(3):
                 r = http.post(f"{GEMINI}/v1beta/models/{model}:generateContent", json=body)
                 if r.status_code == 200:
                     return parse(r.json())
                 last = r
+                if r.status_code == 400 and body["generationConfig"].pop("mediaResolution", None):
+                    continue  # a model that doesn't take the detail setting: ask again without it
                 if r.status_code == 429 or r.status_code >= 500:
                     time.sleep(4 * (attempt + 1))
                     if r.status_code == 429 and attempt == 1:

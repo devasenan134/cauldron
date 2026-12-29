@@ -26,7 +26,7 @@ export default function Profile() {
   const c = catalog.data
 
   return (
-    <div className="rise mx-auto max-w-4xl">
+    <div className="rise">
       <div className="mb-6 flex items-center">
         <h1 className="flex-1 font-display text-4xl font-extrabold sm:text-5xl">Profile</h1>
         <Link to="/ingredients" title="Ingredients and their macros"
@@ -258,7 +258,7 @@ export function Folder() {
     refresh()
   }
   return (
-    <div className="rise mx-auto max-w-4xl">
+    <div className="rise">
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <button onClick={() => navigate(-1)} aria-label="Back" className="press grid h-11 w-11 place-items-center rounded-full bg-paper ring-1 ring-stone-200">←</button>
         <div className="flex-1">

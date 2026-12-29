@@ -10,7 +10,7 @@ Use **Copy my personal lists** to share a snapshot of your own groceries, fridge
 
 To share one of your own recipes, open it and choose **Share with household**. Members can cook, plan and copy it, but only you can change it. Changes you make reach them within seconds. Stop sharing at any time; leaving or deleting the household also stops it. Copies members made, and meals they already planned with it, stay with them. A shared recipe shows the names of any prepped ingredients it uses.
 
-Android kitchen reminders are opt-in under Fridge. WorkManager checks periodically, subject to Android's background scheduling. Shared grocery changes, new fridge stock, approaching expiry and today's shared meals are included. Notifications can be delayed by device power settings.
+Kitchen notifications are opt-in under Settings, on the website and on Android. Once a day they say what to buy for the meals planned in the next three days and what to use before it expires. They also cover today's cooking and changes to shared groceries and fridge items (Android). Android checks about every six hours in the background and can be delayed by the phone's power settings. The website only notifies while it's open.
 
 ## Approval workflows
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -130,7 +131,8 @@ fun PlannerScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             ScreenHeader("Plan", subtitle = "Week of ${monthDay(week)} · ${"%,d".format(weekKcal.roundToInt())} kcal") {
-                IconButton(onClick = { groceryDialog = true }) { Icon(Icons.Default.AddShoppingCart, "Make grocery list") }
+                // The icon, not its touch area, lines up with the page edge.
+                IconButton(onClick = { groceryDialog = true }, modifier = Modifier.offset(x = 12.dp)) { Icon(Icons.Default.AddShoppingCart, "Make grocery list") }
             }
             Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
                 Segmented(listOf("day" to "Day", "week" to "Week"), view) { view = it }
@@ -264,16 +266,16 @@ private class PlanActions(
 
 @Composable
 private fun WeekStrip(week: String, plan: Plan?, page: Int, onWeek: (String) -> Unit, onPage: (Int) -> Unit) {
-    Column(Modifier.padding(horizontal = 12.dp)) {
+    Column(Modifier.padding(horizontal = 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onWeek(addDays(week, -7)) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous week", tint = C.muted) }
-            Text("${monthDay(week)} – ${monthDay(addDays(week, 6))}", fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { onWeek(addDays(week, 7)) }) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Next week", tint = C.muted) }
+            IconButton(onClick = { onWeek(addDays(week, -7)) }, modifier = Modifier.offset(x = (-12).dp)) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Previous week", tint = C.muted) }
+            Text("${monthDay(week)} – ${monthDay(addDays(week, 6))}", fontWeight = FontWeight.SemiBold, modifier = Modifier.offset(x = (-12).dp))
+            IconButton(onClick = { onWeek(addDays(week, 7)) }, modifier = Modifier.offset(x = (-12).dp)) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Next week", tint = C.muted) }
             Spacer(Modifier.weight(1f))
             if (weekStart(today()) != week) TextButton(onClick = { onWeek(weekStart(today())) }) { Text("Today", color = C.goText, fontWeight = FontWeight.SemiBold) }
             Chip("Queue · ${plan?.queue?.size ?: 0}", page == QUEUE_PAGE) { onPage(QUEUE_PAGE) }
         }
-        Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.padding(top = 4.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (0L until 7L).map { addDays(week, it) }.forEachIndexed { i, d ->
                 DayPill(weekdayShort(d), d.takeLast(2).trimStart('0'), page == i + 1, today = d == today(),
                     dot = plan?.days?.get(d)?.isNotEmpty() == true, modifier = Modifier.weight(1f)) { onPage(i + 1) }

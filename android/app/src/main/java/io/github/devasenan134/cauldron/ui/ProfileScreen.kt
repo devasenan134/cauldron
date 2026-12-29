@@ -235,7 +235,7 @@ private fun CookCalendar(days: Map<String, Int>, out: Set<String>, modifier: Mod
             Column(Modifier.padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 DayOfWeek.entries.forEach { d ->
                     Box(Modifier.height(13.dp), contentAlignment = Alignment.CenterStart) {
-                        Text(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 9.sp, color = C.faint)
+                        Text(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), fontSize = 9.sp, lineHeight = 13.sp, color = C.faint)
                     }
                 }
             }

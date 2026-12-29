@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, MEALS, type Me, type PlanEntry } from '../api'
 import { LogButtons, MEAL_EMOJI, MEAL_LABEL, useLogOut } from '../components/MealLog'
+import ShoppingAlert from '../components/ShoppingAlert'
 import { ME, useMe } from '../auth'
 import { addDays, daysAgo, dayLabel, greeting, today, weekStart, weekdayLong } from '../dates'
 import { Button, SectionTitle, Shimmer } from '../components/ui'
@@ -51,6 +52,7 @@ export default function Home() {
         </div>
         <div className="flex flex-col gap-5">
           <CaloriesCard eaten={eaten} planned={planned} goal={goal} onEdit={() => setEditingGoal(true)} />
+          <ShoppingAlert compact />
           {/* The grocery list lives here now (Profile took its place in the menu). */}
           <Link to="/grocery" className="press flex items-center gap-4 rounded-3xl bg-ink px-6 py-5 text-cream">
             <span className="text-2xl">🧺</span>

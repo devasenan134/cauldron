@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -121,7 +122,8 @@ fun Pill(text: String, color: Color = C.ink, background: Color = MaterialTheme.c
 fun SectionLabel(text: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) =
     Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        trailing()
+        // A text button has 12dp of its own padding: line its text up with the page edge.
+        Row(Modifier.offset(x = 12.dp), verticalAlignment = Alignment.CenterVertically) { trailing() }
     }
 
 /** Big friendly empty state. */

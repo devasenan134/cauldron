@@ -215,7 +215,7 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                 }
                 item {
                     Column(Modifier.offset(y = (-32).dp).padding(horizontal = 20.dp)) {
-                        SectionLabel("Ingredients") { Text("${r.ingredients.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold) }
+                        SectionLabel("Ingredients") { Text("${r.ingredients.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 12.dp)) }
                         if (r.canEdit) Text("Tap a weight to correct it, or ⇄ to change what it's counted as (a food, or one of your preps). Tap a food to see or edit its macros.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                         groups.forEach { (group, ings) ->

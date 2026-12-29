@@ -1,5 +1,8 @@
 package io.github.devasenan134.cauldron.data
 
+import java.time.LocalDate
+import java.time.format.TextStyle
+import java.util.Locale
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,8 +16,40 @@ data class InventoryItem(
     val reorderAt: Double = 0.0,
 )
 
+/** A recipe to make with what's in the fridge. */
 @Serializable
-data class InventorySuggestion(val id: Int, val title: String, val ingredients: List<String>)
+data class CookIdea(
+    val id: Int, val title: String, val imageUrl: String? = null, val totalMinutes: Int? = null,
+    val have: List<String> = emptyList(), val missing: List<String> = emptyList(),
+    /** Spices it takes that aren't in the fridge list: worth a look, not counted as missing. */ val cupboard: List<String> = emptyList(),
+    /** Of [have]: what expires within three days. */ val useSoon: List<String> = emptyList(),
+)
+
+@Serializable
+data class Need(val name: String, val amount: String = "", val inFridge: String = "", val meals: List<String> = emptyList(), val onList: Boolean = false)
+
+/** What the meals planned for the next days need that you don't have, and what's running low. */
+@Serializable
+data class ShoppingAlerts(
+    val meals: Int = 0, val firstDay: String? = null, val needs: List<Need> = emptyList(),
+    val cupboard: List<String> = emptyList(), val low: List<String> = emptyList(),
+) {
+    val total get() = needs.size + low.size
+    /** Not on the grocery list yet. */
+    val waiting get() = needs.count { !it.onList } + low.size
+    val title get() = "$total ${if (total == 1) "thing" else "things"} to buy"
+    val body: String get() {
+        if (needs.isEmpty()) return "Running low in the fridge."
+        val meals = needs.flatMap { it.meals }.distinct()
+        val first = firstDay?.let(LocalDate::parse)
+        val day = when (first) {
+            null, LocalDate.now() -> "today"
+            LocalDate.now().plusDays(1) -> "tomorrow"
+            else -> first.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+        }
+        return "For ${if (meals.size == 1) meals[0] else "${meals.size} planned meals"}, from $day."
+    }
+}
 
 // Mirrors of the server's JSON (snake_case on the wire; see Api.json).
 
