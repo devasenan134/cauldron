@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { api, type GroceryItem, type GroceryTemplate } from '../api'
-import { Button, Empty } from '../components/ui'
+import KitchenTabs from '../components/KitchenTabs'
+import ShoppingAlert from '../components/ShoppingAlert'
+import { Button, Empty, PageHeader } from '../components/ui'
 import { aisleEmoji, aisleRank, parseQuickAdd } from '../grocery'
+import { refreshKitchen } from '../kitchen'
 
 export default function Grocery() {
   const qc = useQueryClient()
   const items = useQuery({ queryKey: ['grocery'], queryFn: api.grocery })
-  const refresh = () => qc.invalidateQueries({ queryKey: ['grocery'] })
+  const refresh = () => refreshKitchen(qc)
   const edit = (change: (list: GroceryItem[]) => GroceryItem[]) => qc.setQueryData<GroceryItem[]>(['grocery'], (old) => old && change(old))
 
   const toggle = useMutation({
@@ -26,10 +29,14 @@ export default function Grocery() {
     onMutate: () => edit((l) => l.filter((i) => !i.checked)),
     onSettled: refresh,
   })
+  const stock = useMutation({
+    mutationFn: (ids?: number[]) => api.toFridge(ids),
+    onMutate: (ids) => edit((l) => l.filter((i) => (ids ? !ids.includes(i.id) : !i.checked))),
+    onSettled: refresh,
+  })
 
   const [text, setText] = useState('')
   const [templatesOpen, setTemplatesOpen] = useState(false)
-  const navigate = useNavigate()
   const add = useMutation({ mutationFn: (item: { name: string; amount: string }) => api.addGrocery(item), onSettled: refresh })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -48,15 +55,11 @@ export default function Grocery() {
   const progress = list.length ? (done.length / list.length) * 100 : 0
 
   return (
-    <div className="rise mx-auto max-w-2xl">
-      <div className="mb-6 flex items-end gap-3">
-        <button onClick={() => navigate(-1)} aria-label="Back" className="press mb-1 grid h-11 w-11 place-items-center rounded-full bg-paper ring-1 ring-stone-200">←</button>
-        <div className="flex-1">
-          <p className="text-sm text-stone-500">{list.length ? `${done.length} of ${list.length} in the cart` : 'Your list'}</p>
-          <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Grocery</h1>
-        </div>
-        <Button variant="ghost" onClick={() => setTemplatesOpen(true)}>☰ Templates</Button>
-      </div>
+    <div className="rise">
+      <PageHeader title="Grocery" subtitle={list.length ? `${done.length} of ${list.length} in the cart` : 'Your list'}
+        actions={<Button variant="ghost" onClick={() => setTemplatesOpen(true)}>☰ Templates</Button>} />
+      <KitchenTabs />
+      <ShoppingAlert />
       {list.length > 0 && (
         <div className="mb-5 h-2.5 overflow-hidden rounded-full bg-stone-200">
           <div className="h-full rounded-full bg-ember-bright transition-[width] duration-500" style={{ width: `${progress}%` }} />
@@ -70,6 +73,7 @@ export default function Grocery() {
           className="press grid h-11 w-11 place-items-center rounded-full bg-ink text-2xl font-bold text-cream disabled:bg-stone-200 disabled:text-stone-400">+</button>
       </form>
 
+      {stock.isError && <p role="alert" className="text-danger">Couldn't put them in the fridge. Try again.</p>}
       {items.isError && <p className="text-red-700">Couldn't load the list: {String(items.error)}</p>}
       {items.isSuccess && list.length === 0 && (
         <Empty emoji="🛒" title="Your list is empty" body="Plan some meals, then press “Make grocery list” on the planner."
@@ -88,9 +92,12 @@ export default function Grocery() {
       {done.length > 0 && (
         <section className="mt-8">
           <ListHeader title="In the cart" count={done.length}
-            action={<button className="font-semibold hover:underline" onClick={() => clearChecked.mutate()}>Clear</button>} />
+            action={<>
+              <button className="font-semibold text-ember hover:underline" disabled={stock.isPending} onClick={() => stock.mutate(undefined)}>Put in fridge</button>
+              <button className="font-semibold hover:underline" onClick={() => clearChecked.mutate()}>Clear</button>
+            </>} />
           <ul>
-            {done.map((i) => <Row key={i.id} item={i} onToggle={() => toggle.mutate(i)} onRemove={() => remove.mutate(i.id)} />)}
+            {done.map((i) => <Row key={i.id} item={i} onStock={() => stock.mutate([i.id])} onToggle={() => toggle.mutate(i)} onRemove={() => remove.mutate(i.id)} />)}
           </ul>
         </section>
       )}
@@ -173,7 +180,7 @@ function ListHeader({ title, count, action }: { title: string; count: number; ac
   )
 }
 
-function Row({ item, onToggle, onRemove }: { item: GroceryItem; onToggle: () => void; onRemove: () => void }) {
+function Row({ item, onToggle, onRemove, onStock }: { item: GroceryItem; onToggle: () => void; onRemove: () => void; onStock?: () => void }) {
   return (
     <li className="rise group flex items-center gap-3 py-2.5 pl-1">
       <button onClick={onToggle} className="min-w-0 flex-1 text-left">
@@ -183,6 +190,7 @@ function Row({ item, onToggle, onRemove }: { item: GroceryItem; onToggle: () => 
         </p>
         {item.sources.length > 0 && !item.checked && <p className="truncate text-xs text-stone-400">{item.sources.join(' · ')}</p>}
       </button>
+      {onStock && <button onClick={onStock} aria-label={`Put ${item.name} in the fridge`} title="Put in the fridge" className="press rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-stone-200 hover:bg-sand">Fridge</button>}
       <button onClick={onRemove} aria-label={`Remove ${item.name}`} className="rounded-full px-2 text-stone-300 hover:text-danger md:opacity-0 md:group-hover:opacity-100">✕</button>
       <button role="checkbox" aria-checked={item.checked} aria-label={item.name} onClick={onToggle}
         className={`press grid h-7 w-7 shrink-0 place-items-center rounded-full border-[1.5px] text-sm font-bold transition-colors ${

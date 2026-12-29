@@ -1,7 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { useCloudSync } from '../sync'
+import KitchenReminders from './KitchenReminders'
 import { Avatar } from './ui'
 
 // Material icons (Apache 2.0), the same ones the app's tab bar uses.
@@ -27,7 +28,9 @@ export default function Layout() {
   useCloudSync()
   const grocery = useQuery({ queryKey: ['grocery'], queryFn: api.grocery })
   const toBuy = grocery.data?.filter((i) => !i.checked).length ?? 0
-  const badge = (to: string) => (to === '/grocery' && toBuy > 0 ? toBuy : 0) // (grocery is on Home now)
+  const badge = (to: string) => (to === '/fridge' ? toBuy : 0) // the grocery list is the Fridge tab's other half
+  const onGrocery = useLocation().pathname === '/grocery'
+  const active = (to: string, isActive: boolean) => isActive || (to === '/fridge' && onGrocery)
 
   return (
     <div className="min-h-screen">
@@ -42,7 +45,7 @@ export default function Layout() {
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} end={l.to === '/'}
                 className={({ isActive }) =>
-                  `press relative rounded-full px-4 py-2 text-sm font-semibold uppercase tracking-wide transition-colors ${isActive ? 'bg-ink text-cream' : 'text-stone-500 hover:text-ink'}`}>
+                  `press relative rounded-full px-4 py-2 text-sm font-semibold uppercase tracking-wide transition-colors ${active(l.to, isActive) ? 'bg-ink text-cream' : 'text-stone-500 hover:text-ink'}`}>
                 {l.label}
                 {badge(l.to) > 0 && (
                   <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-cream ring-2 ring-paper">{badge(l.to)}</span>
@@ -56,10 +59,7 @@ export default function Layout() {
 
       <main className="mx-auto max-w-7xl px-5 pb-28 pt-6 md:pb-16">
         <Outlet />
-        <details className="mt-8 rounded-2xl bg-paper p-3">
-          <summary className="cursor-pointer text-sm font-semibold">Kitchen reminders</summary>
-          <div className="mt-2"><KitchenReminders /></div>
-        </details>
+        <KitchenReminders />
       </main>
 
       {/* Phones: the bottom bar, like the app's */}
@@ -67,7 +67,7 @@ export default function Layout() {
         <div className="flex h-16">
           {links.map((l) => (
             <NavLink key={l.to} to={l.to} end={l.to === '/'}
-              className={({ isActive }) => `press relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? 'font-semibold text-ink' : 'font-medium text-stone-400'}`}>
+              className={({ isActive }) => `press relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${active(l.to, isActive) ? 'font-semibold text-ink' : 'font-medium text-stone-400'}`}>
               <Icon d={l.icon} />
               {l.label}
               {badge(l.to) > 0 && (
@@ -80,4 +80,3 @@ export default function Layout() {
     </div>
   )
 }
-import KitchenReminders from './KitchenReminders'

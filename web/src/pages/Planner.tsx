@@ -200,7 +200,7 @@ export default function Planner() {
             <Column id={QUEUE} title="Queue" subtitle="planned, no day yet" entries={plan.data?.queue ?? []} horizontal />
             {view === 'week' ? (
               /* Days keep a readable width; when the week doesn't fit it scrolls sideways. */
-              <div className="-mx-1 grid auto-cols-[minmax(210px,1fr)] grid-flow-col gap-3 overflow-x-auto px-1 pb-3">
+              <div className="-mx-1 grid auto-cols-[minmax(210px,1fr)] grid-flow-col gap-3 overflow-x-auto px-1 pb-3 pt-0.5">
                 {days.map((d) => {
                   const { weekday, date } = dayLabel(d)
                   return (
@@ -439,7 +439,7 @@ function EntryCard({ entry, compact }: { entry: PlanEntry; compact?: boolean }) 
           </div>
         </div>
         <div className="mt-2 flex items-center justify-between gap-1 text-xs" {...stop}>
-          <button onClick={setMade} className="rounded-lg bg-paper/70 px-2 py-1 font-semibold hover:bg-paper" title="Change how much you make">
+          <button onClick={setMade} className="whitespace-nowrap rounded-lg bg-paper/70 px-2 py-1 font-semibold hover:bg-paper" title="Change how much you make">
             makes {Math.round(entry.made_grams ?? 0)} g
           </button>
           <span className={`font-semibold ${(entry.grams_left ?? 0) < 1 ? 'text-stone-500' : 'text-ember'}`}>
@@ -556,7 +556,8 @@ function DraggableBatch({ batch }: { batch: PlanEntry }) {
       onClick={() => pick({ kind: 'batch', batch })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick({ kind: 'batch', batch }) } }}
       onContextMenu={(e) => e.preventDefault()}
       className={`flex ${noCallout} cursor-grab touch-manipulation items-center gap-2 rounded-2xl p-1.5 hover:bg-sand ${isDragging ? 'opacity-40' : ''}`}>
-      {batch.image_url && <img src={thumb(batch.image_url, 80)} alt="" draggable={false} className="h-10 w-10 shrink-0 rounded-xl object-cover" />}
+      {batch.image_url ? <img src={thumb(batch.image_url, 80)} alt="" draggable={false} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+        : <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand">🍲</span>}
       <div className="min-w-0 flex-1">
         <div className="line-clamp-1 text-sm font-semibold leading-tight">{batch.title}</div>
         <div className="text-xs text-stone-500">{batch.day ? `cooked ${dayLabel(batch.day).date}` : 'not scheduled'}</div>
@@ -589,7 +590,8 @@ function DraggableRecipe({ recipe }: { recipe: RecipeSummary }) {
       onClick={() => pick({ kind: 'recipe', recipe })} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick({ kind: 'recipe', recipe }) } }}
       onContextMenu={(e) => e.preventDefault()}
       className={`flex ${noCallout} cursor-grab touch-manipulation items-center gap-2 rounded-2xl p-1.5 hover:bg-sand ${isDragging ? 'opacity-40' : ''}`}>
-      {recipe.image_url && <img src={thumb(recipe.image_url, 80)} alt="" draggable={false} className="h-10 w-10 shrink-0 rounded-xl object-cover" />}
+      {recipe.image_url ? <img src={thumb(recipe.image_url, 80)} alt="" draggable={false} className="h-10 w-10 shrink-0 rounded-xl object-cover" />
+        : <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sand">🍲</span>}
       <span className="line-clamp-2 flex-1 text-sm font-semibold leading-tight">{recipe.title}</span>
       {recipe.kcal_per_serving ? <span className="shrink-0 text-xs text-stone-500">{Math.round(recipe.kcal_per_serving)}</span> : null}
     </div>

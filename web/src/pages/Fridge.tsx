@@ -7,7 +7,10 @@ import { dayLabel, daysAgo, today } from '../dates'
 import { Button, Empty, PageHeader, SectionTitle, Shimmer, inputCls } from '../components/ui'
 import { kcal, num, plural, thumb } from '../format'
 import { refreshPlan } from '../plan'
+import CookIdeas from '../components/CookIdeas'
 import FridgeInventory from '../components/FridgeInventory'
+import KitchenTabs from '../components/KitchenTabs'
+import ShoppingAlert from '../components/ShoppingAlert'
 
 // Cooked food keeps about 3–4 days in the fridge.
 const EAT_SOON_DAYS = 3
@@ -25,13 +28,17 @@ export default function Fridge() {
     <div className="rise">
       <PageHeader title="Fridge" subtitle={cooked.length || preps.length
         ? [cooked.length > 0 && `${plural(portions, 'portion')} ready to eat`, preps.length > 0 && plural(preps.length, 'prepped ingredient')].filter(Boolean).join(' · ')
-        : 'Batch cooking and prep'} />
+        : 'What you have, and what to make with it'} />
+      <KitchenTabs />
+      <ShoppingAlert />
       {batches.isError && <p className="text-red-700">Couldn't load batches: {String(batches.error)}</p>}
       {batches.isPending && <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Shimmer key={i} className="h-96 rounded-[28px]" />)}</div>}
       <FridgeInventory />
+      <CookIdeas />
+      <SectionTitle>Cooked</SectionTitle>
       <SmartFridge batches={cooked} preps={preps} />
       {batches.data && cooked.length === 0 && preps.length === 0 && (
-        <Empty emoji="🥡" title="Nothing in the fridge"
+        <Empty emoji="🥡" title="No cooked portions"
           body="Plan a meal that cooks more than you eat (or use “Batch cook” on a planned meal). Once its day comes, the rest shows up here." />
       )}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
