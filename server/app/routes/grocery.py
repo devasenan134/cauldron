@@ -79,27 +79,8 @@ class Tally:
         return text
 
 
-def sorted_items(items: list[GroceryItem]) -> list[GroceryItem]:
-    order = {a: i for i, a in enumerate(AISLES)}
-    return sorted(items, key=lambda i: (i.checked, order.get(i.aisle, len(AISLES)), i.name.lower()))
-
-
-@router.get("/grocery", response_model=list[GroceryItem])
-def list_items(session: Session = Depends(get_session), user: User = Depends(current_user)):
-    return sorted_items(list(session.exec(select(GroceryItem).where(GroceryItem.owner_id == user.id))))
-
-
-@router.post("/grocery/generate", response_model=list[GroceryItem])
-def generate(body: GenerateIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
-    """Rebuild the list from planned meals. Hand-added items stay; ticks carry over by name.
-
-    Preps made in the range are bought for like any recipe. A meal using a prep takes it from the
-    fridge or a planned prep session; whatever's not covered is bought as the prep's ingredients.
-    """
-    in_range = (PlanEntry.day >= body.start) & (PlanEntry.day <= body.end)
-    where = (in_range | col(PlanEntry.day).is_(None)) if body.include_queue else in_range
-    entries = session.exec(select(PlanEntry).where(PlanEntry.owner_id == user.id, where,
-                                                   col(PlanEntry.recipe_id).is_not(None))).all()
+def tally(session: Session, user: User, entries: list[PlanEntry]) -> dict[str, Tally]:
+    """What cooking these planned meals takes, by ingredient name. Preps already made aren't bought again."""
     book = ledger(session, user)
     kitchen = book.kitchen
 
@@ -127,6 +108,31 @@ def generate(body: GenerateIn, session: Session = Depends(get_session), user: Us
         recipe = kitchen.recipes[e.recipe_id]
         short = {p: g for (eid, p), g in book.short.items() if eid == e.id}
         buy(recipe.id, factor(e, recipe, kitchen), recipe.title, short)
+    return tallies
+
+
+def sorted_items(items: list[GroceryItem]) -> list[GroceryItem]:
+    order = {a: i for i, a in enumerate(AISLES)}
+    return sorted(items, key=lambda i: (i.checked, order.get(i.aisle, len(AISLES)), i.name.lower()))
+
+
+@router.get("/grocery", response_model=list[GroceryItem])
+def list_items(session: Session = Depends(get_session), user: User = Depends(current_user)):
+    return sorted_items(list(session.exec(select(GroceryItem).where(GroceryItem.owner_id == user.id))))
+
+
+@router.post("/grocery/generate", response_model=list[GroceryItem])
+def generate(body: GenerateIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    """Rebuild the list from planned meals. Hand-added items stay; ticks carry over by name.
+
+    Preps made in the range are bought for like any recipe. A meal using a prep takes it from the
+    fridge or a planned prep session; whatever's not covered is bought as the prep's ingredients.
+    """
+    in_range = (PlanEntry.day >= body.start) & (PlanEntry.day <= body.end)
+    where = (in_range | col(PlanEntry.day).is_(None)) if body.include_queue else in_range
+    entries = session.exec(select(PlanEntry).where(PlanEntry.owner_id == user.id, where,
+                                                   col(PlanEntry.recipe_id).is_not(None))).all()
+    tallies = tally(session, user, entries)
 
     old = session.exec(select(GroceryItem).where(GroceryItem.owner_id == user.id, GroceryItem.manual == False)).all()  # noqa: E712
     was_checked = {i.name.lower() for i in old if i.checked}

@@ -120,6 +120,10 @@ into a recipe with Google's Gemini. Get a free API key at
 <https://aistudio.google.com/apikey> and put it in `.env` as `CAULDRON_GEMINI_KEY`. The
 free tier is plenty for a household. Imports run one at a time.
 
+It uses `gemini-helium`, and `gemini-4-hydrogen` then `gemini-3.5-flash-lite` when that one's quota
+is used up. To choose others, set `CAULDRON_GEMINI_MODEL` and `CAULDRON_GEMINI_FALLBACK` (commas
+between several). `gemini-4-neon` and `gemini-4-carbon` need a paid key.
+
 Instagram often asks for a login before it shows a Reel. If Reels fail, export your
 instagram.com cookies in Netscape format (a "cookies.txt" browser extension does this) to
 `data/cookies.txt`.
@@ -173,16 +177,29 @@ installs both.
 2. **Pick a package name** of your own, like `com.example.cauldron`, so your app can sit
    next to the official one.
 
-3. **Authorize the website origin** on the web OAuth client from step 2. Android opens
-   the server's browser sign-in page and returns a one-use code to the app. The app
-   verifies the handoff using a locally generated secret. No Android OAuth client is required.
+3. **An Android OAuth client**, for Google's own account sheet in the app. Get your key's SHA-1:
 
-4. **Build**, with your server's address and your package name:
+   ```sh
+   keytool -list -v -keystore ~/cauldron-release.jks -alias cauldron | grep SHA1
+   ```
+
+   In the same Google Cloud project as step 2: **Credentials → Create credentials → OAuth
+   client ID → Android**, with your package name and that SHA-1. You don't need to copy
+   anything from it. Google just needs to know the app is yours. For several signing keys,
+   make one client per key.
+
+   Without it the app signs in through the browser instead: it opens the server's sign-in page,
+   which returns a one-use code to the app. That needs the website's address among the web
+   client's **Authorized JavaScript origins** (step 2).
+
+4. **Build**, with your server's address, your **web** client ID from step 2 (not the
+   Android one), and your package name:
 
    ```sh
    cd android
    ./gradlew assembleRelease \
        -PapiUrl=https://cauldron.example.com \
+       -PgoogleClientId=1234-abc.apps.googleusercontent.com \
        -PappId=com.example.cauldron
    ```
 
