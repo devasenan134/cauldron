@@ -119,7 +119,8 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val recipe = store.recipe.collectAsState().value[id]
-    val (load, retry) = cached(recipe, id) { store.loadRecipe(id) }
+    val synced = app.sync.areas.collectAsState().value.let { a -> listOf(a["recipes"], a["foods"], a["catalog"]) }
+    val (load, retry) = cached(recipe, id, synced) { store.loadRecipe(id) }
     var editing by remember { mutableStateOf<Ingredient?>(null) }
     var pickingFood by remember { mutableStateOf<Ingredient?>(null) }
     var adding by remember { mutableStateOf(false) }
@@ -128,6 +129,15 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
     fun toggleFavorite(r: RecipeDetail) {
         store.putRecipe(r.copy(favorite = !r.favorite)) // at once
         scope.launch { runCatching { app.api.setFavorite(r.id, !r.favorite) }.onFailure { store.putRecipe(r); snackbar.showSnackbar(it.friendly()) } }
+    }
+    var sharing by remember { mutableStateOf(false) }
+    fun toggleShared(r: RecipeDetail) {
+        sharing = true
+        scope.launch {
+            runCatching { app.api.setHouseholdRecipe(r.id, !r.householdShared); store.loadRecipe(r.id) }
+                .onFailure { snackbar.showSnackbar(it.friendly()) }
+            sharing = false
+        }
     }
     fun makeVersion(r: RecipeDetail) {
         // The editor opens on a copy; the copy is only made when you save it.
@@ -194,6 +204,10 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                         OutlinedButton(onClick = { makeVersion(r) }, modifier = Modifier.padding(top = 12.dp)) {
                             Icon(Icons.Outlined.ContentCopy, null, tint = C.ink, modifier = Modifier.size(18.dp))
                             Text("  Make my version", color = C.ink, fontWeight = FontWeight.SemiBold)
+                        }
+                        r.sharedBy?.let { Text("🏠 Shared by $it", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp)) }
+                        if (r.canShare) OutlinedButton(onClick = { toggleShared(r) }, enabled = !sharing, modifier = Modifier.padding(top = 4.dp)) {
+                            Text(if (r.householdShared) "🏠 Stop sharing" else "🏠 Share with household", color = C.ink, fontWeight = FontWeight.SemiBold)
                         }
                         NutritionCard(r)
                         PrepCard(r, onToggle = { setPrep(r, buildJsonObject { put("is_prep", !r.isPrep) }) }, onWeigh = { weighing = true }, openRecipe = openRecipe)

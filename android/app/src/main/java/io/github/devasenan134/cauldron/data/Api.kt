@@ -57,6 +57,9 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
     /** All your data, as the JSON text to save to a file. */
     suspend fun exportData(): String = call("GET", "/auth/me/export", null, emptyArray())
 
+    /** What changed: see CloudSync. */
+    suspend fun sync(): SyncAreas = get("/sync")
+
     // --- recipes
     suspend fun inventory(): List<InventoryItem> = get("/inventory")
     suspend fun inventorySuggestions(): List<InventorySuggestion> = get("/inventory/suggestions/recipes")
@@ -71,6 +74,8 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
         val payload = if (method == "POST" || method == "PUT") body ?: JsonObject(emptyMap()) else body
         call(method, "/household$path", payload, emptyArray())
     }
+
+    suspend fun setHouseholdRecipe(id: Int, shared: Boolean) = householdAction(if (shared) "PUT" else "DELETE", "/recipes/$id")
 
     suspend fun recipes(q: String = ""): List<RecipeSummary> = get("/recipes", "q" to q)
     suspend fun recipes(f: RecipeFilter): List<RecipeSummary> = get("/recipes", *(filterQuery(f) + ("sort" to f.sort)).toTypedArray())

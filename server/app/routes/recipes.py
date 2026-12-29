@@ -5,6 +5,7 @@ from sqlmodel import Session, SQLModel, and_, col, or_, select
 
 from ..db import get_session
 from ..deps import current_user
+from ..household_models import HouseholdMember, HouseholdRecipe
 from ..models import Food, Ingredient, Recipe, RecipeBase, Step, User
 from ..nutrition import macros, source_of
 from ..prep import Kitchen, nutrition_for
@@ -69,6 +70,10 @@ class RecipeDetail(RecipeBase):
     can_edit: bool
     favorite: bool = False
     folder_ids: list[int] = []
+    # Shared with your household: by you, or (shared_by) by the member whose recipe it is.
+    household_shared: bool = False
+    shared_by: str | None = None
+    can_share: bool = False  # it's yours and you're in a household
     parent_id: int | None = None
     parent_title: str | None = None
     variations: list[dict] = []  # your versions of this recipe: [{"id", "title"}]
@@ -96,8 +101,17 @@ def shared_sources(user: User) -> list[str]:
 
 
 def visible(user: User):
-    """Your own recipes plus the libraries you may see (not the ones the owner hid)."""
-    return and_(Recipe.hidden == False, or_(Recipe.owner_id == user.id, col(Recipe.source).in_(shared_sources(user))))  # noqa: E712
+    """Your own recipes, the ones your household shares with you, and the libraries you may see (not
+    the ones the owner hid)."""
+    return and_(Recipe.hidden == False, or_(Recipe.owner_id == user.id, col(Recipe.source).in_(shared_sources(user)),  # noqa: E712
+                                            col(Recipe.id).in_(household_recipe_ids(user))))
+
+
+def household_recipe_ids(user: User):
+    """Recipes shared with the household this user is in now."""
+    return (select(HouseholdRecipe.recipe_id)
+            .join(HouseholdMember, HouseholdMember.household_id == HouseholdRecipe.household_id)
+            .where(HouseholdMember.user_id == user.id))
 
 
 def not_library():
@@ -107,17 +121,20 @@ def not_library():
 def owned_recipe(session: Session, recipe_id: int, user: User, edit: bool = False) -> Recipe:
     """A recipe the user may see (or, with edit=True, change); 404 otherwise."""
     recipe = session.get(Recipe, recipe_id)
-    if recipe is None or not can_see(recipe, user):
+    if recipe is None or not can_see(session, recipe, user):
         raise HTTPException(404, "recipe not found")
     if edit and not can_edit(recipe, user):
         raise HTTPException(403, "only the owner can edit this recipe")
     return recipe
 
 
-def can_see(recipe: Recipe, user: User) -> bool:
+def can_see(session: Session, recipe: Recipe, user: User) -> bool:
+    if recipe.owner_id == user.id:
+        return True
     if recipe.hidden:  # a hidden library recipe: only the owner, to edit it or bring it back
-        return recipe.owner_id == user.id
-    return recipe.owner_id == user.id or recipe.source in shared_sources(user)
+        return False
+    return recipe.source in shared_sources(user) or recipe.id in session.exec(
+        household_recipe_ids(user).where(HouseholdRecipe.recipe_id == recipe.id)).all()
 
 
 def can_edit(recipe: Recipe, user: User) -> bool:
@@ -135,12 +152,19 @@ def recipe_detail(session: Session, recipe: Recipe, user: User) -> RecipeDetail:
                          prep_title=kitchen.recipes[i.prep_id].title if i.prep_id in kitchen.recipes else None,
                          nutrition=macros(i.grams, source_of(i, foods, preps))) for i in ingredients]
     from ..models import Favorite, Folder, FolderRecipe
+    member = session.exec(select(HouseholdMember).where(HouseholdMember.user_id == user.id)).first()
+    shared = member is not None and session.exec(select(HouseholdRecipe).where(
+        HouseholdRecipe.household_id == member.household_id, HouseholdRecipe.recipe_id == recipe.id)).first() is not None
+    mine = recipe.owner_id == user.id
+    sharer = session.get(User, recipe.owner_id) if shared and not mine else None
     parent = session.get(Recipe, recipe.parent_id) if recipe.parent_id else None
     extra = dict(
+        household_shared=shared, shared_by=(sharer.name or sharer.email) if sharer else None,
+        can_share=member is not None and mine and recipe.source not in LIBRARY_SOURCES,
         favorite=session.exec(select(Favorite).where(Favorite.owner_id == user.id, Favorite.recipe_id == recipe.id)).first() is not None,
         folder_ids=list(session.exec(select(FolderRecipe.folder_id).join(Folder, Folder.id == FolderRecipe.folder_id)
                                      .where(Folder.owner_id == user.id, FolderRecipe.recipe_id == recipe.id))),
-        parent_title=parent.title if parent and can_see(parent, user) else None,
+        parent_title=parent.title if parent and can_see(session, parent, user) else None,
         variations=[{"id": v.id, "title": v.title} for v in session.exec(
             select(Recipe).where(Recipe.parent_id == recipe.id, Recipe.owner_id == user.id))],
         used_in=[{"id": r.id, "title": r.title} for r in session.exec(

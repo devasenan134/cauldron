@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +62,8 @@ fun FridgeInventory(openRecipe: (Int) -> Unit) {
             result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { name = it }
         }
     }
-    LaunchedEffect(revision) {
+    val synced = app.sync.areas.collectAsState().value["inventory"]
+    LaunchedEffect(revision, synced) {
         runCatching { app.api.inventory() }.onSuccess { items = it }.onFailure { message = "Could not load inventory." }
         runCatching { app.api.inventorySuggestions() }.onSuccess { suggestions = it }
     }

@@ -119,6 +119,8 @@ def library(session: Session = Depends(get_session), user: User = Depends(curren
     """Every food your recipes use, plus the ones you added; most used first."""
     used = usage(session, user)
     foods = effective_foods(session, user, set(used))
+    # A recipe shared by your household may count a food its owner added: that food stays theirs.
+    foods = {fid: f for fid, f in foods.items() if f.owner_id in (None, user.id)}
     for f in session.exec(select(Food).where(Food.owner_id == user.id, col(Food.base_id).is_(None))):
         foods.setdefault(f.id, f)
     rows = [row(f, used.get(fid)) for fid, f in foods.items()]

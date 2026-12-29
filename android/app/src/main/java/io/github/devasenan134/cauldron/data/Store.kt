@@ -44,7 +44,12 @@ class Store(private val api: Api) {
         _filterFacets.update { it + (recipesKey(f) to facets) }
     }
 
-    suspend fun loadRecipe(id: Int) = api.recipe(id).also { putRecipe(it) }
+    suspend fun loadRecipe(id: Int): RecipeDetail = try {
+        api.recipe(id).also { putRecipe(it) }
+    } catch (e: ApiException) {
+        if (e.code == 404) forgetRecipe(id) // deleted on another device
+        throw e
+    }
     fun putRecipe(r: RecipeDetail) = _recipe.update { it + (r.id to r) }
 
     suspend fun loadPlan(week: String) {

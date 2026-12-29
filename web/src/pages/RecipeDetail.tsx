@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, type Ingredient, type Meal, type RecipeDetail as Recipe } from '../api'
+import { api, request, type Ingredient, type Meal, type RecipeDetail as Recipe } from '../api'
 import { MealPicker, mealNow } from '../components/MealLog'
 import { today } from '../dates'
 import { refreshPlan } from '../plan'
@@ -88,6 +88,7 @@ export default function RecipeDetail() {
             )}
             {r.variations.map((v) => <Link key={v.id} to={`/recipes/${v.id}`} className="rounded-full bg-paper px-3 py-1.5 text-sm font-semibold ring-1 ring-stone-200">✎ {v.title}</Link>)}
             <MakeVersion id={r.id} />
+            <ShareWithHousehold r={r} />
           </div>
           <NutritionCard r={r} />
           <PrepCard r={r} />
@@ -515,6 +516,21 @@ function PhotoCredit({ credit }: { credit: NonNullable<Recipe['image_credit']> }
       {credit.license_url ? <a href={credit.license_url} target="_blank" rel="noreferrer" className={link}>{credit.license}</a> : credit.license}
     </p>
   )
+}
+
+/** Show your recipe to your household, or say who shared this one with you. */
+function ShareWithHousehold({ r }: { r: Recipe }) {
+  const qc = useQueryClient()
+  const share = useMutation({
+    mutationFn: () => request(r.household_shared ? 'DELETE' : 'PUT', `/household/recipes/${r.id}`),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ['recipe', r.id] }); qc.invalidateQueries({ queryKey: ['household'] }) },
+  })
+  if (r.shared_by) return <span className="rounded-full bg-sand px-3 py-1.5 text-sm font-semibold">🏠 Shared by {r.shared_by}</span>
+  if (!r.can_share) return null
+  return <>
+    <Button variant="ghost" disabled={share.isPending} onClick={() => share.mutate()}>{r.household_shared ? '🏠 Stop sharing' : '🏠 Share with household'}</Button>
+    {share.isError && <p role="alert" className="basis-full text-sm text-danger">Couldn't change sharing. Please try again.</p>}
+  </>
 }
 
 function MakeVersion({ id }: { id: number }) {

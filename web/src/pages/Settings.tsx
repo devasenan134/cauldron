@@ -5,11 +5,28 @@ import { api, type Me } from '../api'
 import { ME, useDeleteAccount, useMe, useSignOut } from '../auth'
 import { FeedbackForm, FeedbackInbox } from '../components/Feedback'
 import { Button, PageHeader, SectionTitle } from '../components/ui'
+import { useSyncStatus } from '../sync'
 import { GoalDialog } from './Home'
 import { LegalLinks } from './Legal'
 
 const COFFEE_URL = 'https://buymeacoffee.com/devaa'
 const SOURCE_URL = 'https://github.com/devasenan134/cauldron'
+
+function SyncStatus() {
+  const sync = useSyncStatus()
+  return (
+    <div className="flex items-center gap-4">
+      <div className="flex-1">
+        <p className="font-semibold" role="status">{sync.isError ? "Can't reach the server" : sync.isPending ? 'Connecting…' : 'Up to date'}</p>
+        <p className="text-sm text-stone-500">
+          {sync.dataUpdatedAt > 0 && `Last checked ${new Date(sync.dataUpdatedAt).toLocaleTimeString()}. `}
+          Your recipes, plans, lists and fridge are saved to your account and update on every device you're signed in on.
+        </p>
+      </div>
+      <Button variant="ghost" disabled={sync.isFetching} onClick={() => void sync.refetch()}>Sync now</Button>
+    </div>
+  )
+}
 
 export default function Settings() {
   const me = useMe().data
@@ -53,6 +70,9 @@ export default function Settings() {
             : 'A JSON file with all your recipes, plans, lists and foods. Deleting your account removes all of it.'}
         </p>
       </Card>
+
+      <SectionTitle>Cloud sync</SectionTitle>
+      <Card><SyncStatus /></Card>
 
       <SectionTitle>Household</SectionTitle>
       <Card>
