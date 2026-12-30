@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type Meal, type Plan, type PlanEntry } from '../api'
 import { today } from '../dates'
+import { refreshKitchen } from '../kitchen'
 import { refreshPlan } from '../plan'
 
 export const MEAL_LABEL: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner' }
@@ -47,7 +48,8 @@ export function useLogMeal(entry: PlanEntry) {
         eaten_kcal: status === 'out' ? out_kcal ?? null : status === 'eaten' ? e.kcal : null,
       })])),
     }),
-    onSettled: () => refreshPlan(qc),
+    // Cooking uses up what's in the fridge, too.
+    onSettled: () => { refreshPlan(qc); refreshKitchen(qc) },
   })
   return {
     eaten: () => m.mutate({ status: 'eaten' }),
@@ -73,7 +75,7 @@ export function LogButtons({ entry, size = 'sm' }: { entry: PlanEntry; size?: 's
   const pad = size === 'md' ? 'px-3.5 py-1.5 text-sm' : 'px-2.5 py-1 text-xs'
   if (entry.status === 'eaten') {
     return (
-      <button onClick={log.undo} title="Logged as eaten: tap to undo"
+      <button onClick={log.undo} title={`Logged as eaten${entry.took?.length ? `. Used from the fridge: ${entry.took.join(', ')}` : ''}. Tap to undo.`}
         className={`press rounded-full bg-ember-bright font-bold text-on-go ${pad}`}>✓ Eaten</button>
     )
   }

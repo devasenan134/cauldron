@@ -132,6 +132,8 @@ class PlanEntry(SQLModel, table=True):
     status: str | None = None
     out_kcal: float | None = None  # a guess at what you ate out
     logged_at: datetime | None = None
+    # What cooking it took out of the fridge, to put back if the log is undone: {"times", "items": [...]}.
+    took: dict | None = Field(default=None, sa_type=JSON)
     created_at: datetime = Field(default_factory=now)
 
 

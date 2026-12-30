@@ -210,9 +210,10 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
 
     // --- grocery
     suspend fun grocery(): List<GroceryItem> = get("/grocery")
-    suspend fun generateGrocery(start: String, end: String, includeQueue: Boolean): List<GroceryItem> =
+    suspend fun generateGrocery(start: String, end: String, includeQueue: Boolean, useFridge: Boolean): List<GroceryItem> =
         post("/grocery/generate", buildJsonObject {
             put("start", start); put("end", end); put("include_queue", includeQueue)
+            put("use_fridge", useFridge); put("day", LocalDate.now().toString())
         })
     suspend fun addGrocery(name: String, amount: String): GroceryItem =
         post("/grocery", buildJsonObject { put("name", name); put("amount", amount) })

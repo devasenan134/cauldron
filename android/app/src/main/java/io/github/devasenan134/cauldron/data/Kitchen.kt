@@ -34,6 +34,13 @@ class Kitchen(private val api: Api, private val grocery: GroceryRepo) {
     /** To the grocery list; kept on the phone and sent later when offline. */
     suspend fun toGrocery(names: List<String>) { names.forEach { grocery.add(it, "") }; load() }
 
+    /** What an idea lacks: the missing ingredients, and the rest of what there isn't enough of. */
+    suspend fun toGrocery(idea: CookIdea) {
+        idea.missing.forEach { grocery.add(it, "") }
+        idea.short.forEach { grocery.add(it.name, it.buy) }
+        load()
+    }
+
     suspend fun addNeeded() { _alerts.value = api.addNeeded(); grocery.sync(); load() }
 
     /** Bought: from the grocery list to the fridge (null: everything ticked off). */

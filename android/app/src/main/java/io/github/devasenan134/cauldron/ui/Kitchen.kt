@@ -167,14 +167,14 @@ fun CookIdeas(openRecipe: (Int) -> Unit, modifier: Modifier = Modifier) {
     val ideas by app().kitchen.ideas.collectAsState()
     if (ideas.isEmpty()) return
     var all by rememberSaveable { mutableStateOf(false) }
-    val ready = ideas.count { it.missing.isEmpty() }
+    val ready = ideas.count { it.ready }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column {
             SectionLabel("What you can cook") {
                 if (ideas.size > FEW_IDEAS) TextButton(onClick = { all = !all }) { Text(if (all) "Show fewer" else "Show all ${ideas.size}", color = C.goText, fontWeight = FontWeight.SemiBold) }
             }
             Text((if (ready > 0) "You have everything for ${plural(ready.toDouble(), "recipe")}. " else "") +
-                "Matched by ingredient, not amount. Salt, pepper, oil, sugar and water aren't counted, and spices are listed to check.",
+                "For the servings each recipe is written for. Salt, pepper, oil, sugar and water aren't counted, and spices are listed to check.",
                 color = C.muted, style = MaterialTheme.typography.bodySmall)
         }
         (if (all) ideas else ideas.take(FEW_IDEAS)).forEach { IdeaCard(it) { openRecipe(it.id) } }
@@ -195,19 +195,22 @@ private fun IdeaCard(idea: CookIdea, open: () -> Unit) {
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(idea.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text((if (idea.missing.isEmpty()) "You have everything" else "${idea.have.size} of ${idea.have.size + idea.missing.size} ingredients") +
+                    Text((if (idea.ready) "You have everything" else if (idea.missing.isEmpty()) "Not enough of everything" else "${idea.have.size} of ${idea.have.size + idea.missing.size} ingredients") +
                         (idea.totalMinutes?.takeIf { it > 0 }?.let { " · $it min" } ?: ""),
-                        color = if (idea.missing.isEmpty()) C.goText else C.muted, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
+                        color = if (idea.ready) C.goText else C.muted, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (idea.useSoon.isNotEmpty()) Text("Uses up ${idea.useSoon.joinToString(", ")}", color = C.pinkFg, fontWeight = FontWeight.SemiBold,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             if (idea.cupboard.isNotEmpty()) Text("Check the cupboard for ${idea.cupboard.joinToString(", ")}", color = C.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
-            if (idea.missing.isNotEmpty()) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Missing ${idea.missing.joinToString(", ")}", color = C.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            if (!idea.ready) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(listOfNotNull(
+                    idea.missing.takeIf { it.isNotEmpty() }?.let { "Missing ${it.joinToString(", ")}." },
+                    idea.short.takeIf { it.isNotEmpty() }?.let { l -> "Not enough ${l.joinToString(", ") { "${it.name} (${it.have} of ${it.need})" }}." },
+                ).joinToString(" "), color = C.muted, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(end = 10.dp))
-                OutlinedButton(enabled = !added, onClick = { added = true; scope.launch { app.kitchen.toGrocery(idea.missing) } }) {
+                OutlinedButton(enabled = !added, onClick = { added = true; scope.launch { app.kitchen.toGrocery(idea) } }) {
                     Text(if (added) "Added" else "Add missing", color = if (added) C.muted else C.ink)
                 }
             }

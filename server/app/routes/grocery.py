@@ -6,6 +6,8 @@ from sqlmodel import Session, SQLModel, col, delete, select
 
 from ..db import get_session
 from ..deps import current_user
+from ..fridge import ENOUGH, Need, Stock
+from ..kitchen_match import core
 from ..models import GroceryTemplate, GroceryItem, Ingredient, PlanEntry, User
 from ..nutrition import count_from_label
 from ..prep import MAX_DEPTH, factor, ledger
@@ -23,6 +25,8 @@ class GenerateIn(SQLModel):
     start: date
     end: date
     include_queue: bool = False
+    use_fridge: bool = True  # leave out what's in the fridge
+    day: date | None = None  # today, where you are: meals before it are done with
 
 
 class ItemIn(SQLModel):
@@ -51,9 +55,11 @@ class Tally:
         self.grams = 0.0
         self.labels: list[str] = []
         self.sources: list[str] = []
+        self.need = Need(name)  # the same, to compare with the fridge
 
     def add(self, ing: Ingredient, factor: float, source: str) -> None:
         self.aisle = self.aisle or ing.aisle
+        self.need.add(ing, factor)
         if source not in self.sources:
             self.sources.append(source)
         unit = (ing.unit or "").lower()
@@ -65,14 +71,15 @@ class Tally:
         elif (label := (ing.label or "").strip().lower()) not in NO_AMOUNT and label not in self.labels:
             self.labels.append(label)
 
-    def amount(self) -> str:
+    def amount(self, share: float = 1) -> str:
+        """In words; share: only that much of it (what the fridge doesn't cover)."""
         parts = []
         for unit, n in self.counts.items():
-            n = math.ceil(n - 1e-9)  # you buy whole onions, lemons, buns
+            n = math.ceil(n * share - 1e-9)  # you buy whole onions, lemons, buns
             plural = unit and n > 1 and not unit.endswith("s")
             parts.append(f"{fmt_num(n)} {unit}{'s' if plural else ''}".strip())
-        if self.grams:
-            parts.append(f"{fmt_num(self.grams / 1000)} kg" if self.grams >= 1000 else f"{round(self.grams)} g")
+        if grams := self.grams * share:
+            parts.append(f"{fmt_num(grams / 1000)} kg" if grams >= 1000 else f"{round(grams)} g")
         text = " + ".join(parts)
         if self.labels:
             text = ", ".join(filter(None, [text, *self.labels]))
@@ -111,6 +118,17 @@ def tally(session: Session, user: User, entries: list[PlanEntry]) -> dict[str, T
     return tallies
 
 
+def needs_of(session: Session, user: User, entries: list[PlanEntry]) -> dict[frozenset[str], Need]:
+    """What the meals take, one line per food: recipes name the same one differently."""
+    out: dict[frozenset[str], Need] = {}
+    for t in tally(session, user, entries).values():
+        if (key := core(t.name)) in out:
+            out[key].merge(t.need)
+        else:
+            out[key] = t.need
+    return out
+
+
 def sorted_items(items: list[GroceryItem]) -> list[GroceryItem]:
     order = {a: i for i, a in enumerate(AISLES)}
     return sorted(items, key=lambda i: (i.checked, order.get(i.aisle, len(AISLES)), i.name.lower()))
@@ -127,18 +145,32 @@ def generate(body: GenerateIn, session: Session = Depends(get_session), user: Us
 
     Preps made in the range are bought for like any recipe. A meal using a prep takes it from the
     fridge or a planned prep session; whatever's not covered is bought as the prep's ingredients.
+    What's in the fridge isn't bought again, except what earlier meals will use of it. When the
+    amounts can't be compared, the item stays on the list. Meals already eaten need nothing.
     """
     in_range = (PlanEntry.day >= body.start) & (PlanEntry.day <= body.end)
     where = (in_range | col(PlanEntry.day).is_(None)) if body.include_queue else in_range
-    entries = session.exec(select(PlanEntry).where(PlanEntry.owner_id == user.id, where,
-                                                   col(PlanEntry.recipe_id).is_not(None))).all()
+    to_cook = select(PlanEntry).where(PlanEntry.owner_id == user.id, col(PlanEntry.recipe_id).is_not(None), col(PlanEntry.status).is_(None))
+    entries = [e for e in session.exec(to_cook.where(where)) if not (body.day and e.day and e.day < body.day)]
     tallies = tally(session, user, entries)
+    today = body.day or date.today()
+    stock = Stock(session, user, today) if body.use_fridge else None
+    if stock:
+        first = session.exec(to_cook.where(PlanEntry.day >= today, PlanEntry.day < body.start)).all()
+        for need in needs_of(session, user, first).values():
+            stock.draw(need)
 
     old = session.exec(select(GroceryItem).where(GroceryItem.owner_id == user.id, GroceryItem.manual == False)).all()  # noqa: E712
     was_checked = {i.name.lower() for i in old if i.checked}
     session.exec(delete(GroceryItem).where(GroceryItem.owner_id == user.id, GroceryItem.manual == False))  # noqa: E712
     for key, t in tallies.items():
-        session.add(GroceryItem(owner_id=user.id, name=t.name, amount=t.amount(), aisle=t.aisle or "Other",
+        have = (stock.cover(t.need) if stock else 0) or 0
+        if have >= ENOUGH:
+            stock.draw(t.need)
+            continue
+        if have:
+            stock.draw(t.need)
+        session.add(GroceryItem(owner_id=user.id, name=t.name, amount=t.amount(1 - have), aisle=t.aisle or "Other",
                                 sources=t.sources, checked=key in was_checked))
     session.commit()
     return list_items(session, user)

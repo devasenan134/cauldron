@@ -186,11 +186,11 @@ fun PlannerScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
             actions.setPortions(entry, eat, cook)
         }
     }
-    if (groceryDialog) GroceryDialog(week, onDismiss = { groceryDialog = false }) { includeQueue ->
+    if (groceryDialog) GroceryDialog(week, onDismiss = { groceryDialog = false }) { includeQueue, useFridge ->
         groceryDialog = false
         scope.launch {
             try {
-                app.grocery.replace(app.api.generateGrocery(week, addDays(week, 6), includeQueue))
+                app.grocery.replace(app.api.generateGrocery(week, addDays(week, 6), includeQueue, useFridge))
                 openGrocery()
             } catch (e: Exception) { snackbar.showSnackbar(e.friendly()) }
         }
@@ -768,21 +768,26 @@ private fun PortionsSheet(entry: PlanEntry, onDismiss: () -> Unit, onSave: (eat:
 }
 
 @Composable
-private fun GroceryDialog(week: String, onDismiss: () -> Unit, onMake: (Boolean) -> Unit) {
+private fun GroceryDialog(week: String, onDismiss: () -> Unit, onMake: (includeQueue: Boolean, useFridge: Boolean) -> Unit) {
     var includeQueue by remember { mutableStateOf(false) }
+    var useFridge by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Make grocery list") },
         text = {
             Column {
                 Text("Build the list from this week's meals (${monthDay(week)} – ${monthDay(addDays(week, 6))}). Items you added by hand stay.")
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp).clickable { includeQueue = !includeQueue }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp).clickable { useFridge = !useFridge }) {
+                    Checkbox(useFridge, { useFridge = it }, colors = CheckboxDefaults.colors(checkedColor = C.go))
+                    Text("Skip what's in the fridge")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { includeQueue = !includeQueue }) {
                     Checkbox(includeQueue, { includeQueue = it }, colors = CheckboxDefaults.colors(checkedColor = C.go))
                     Text("Include the queue")
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onMake(includeQueue) }) { Text("Make list", color = C.goText, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton(onClick = { onMake(includeQueue, useFridge) }) { Text("Make list", color = C.goText, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

@@ -129,6 +129,8 @@ export type PlanEntry = {
   /** Logged: eaten, or eaten out (what was planned went to the fridge). */
   status: 'eaten' | 'out' | null
   out_kcal: number | null
+  /** What cooking it used from the fridge: "200 g Paneer". */
+  took: string[]
   /** What the log counts toward today's calories. */
   eaten_kcal: number | null
 }
@@ -169,6 +171,8 @@ export type InventoryItem = {
 export type CookIdea = {
   id: number; title: string; image_url: string | null; total_minutes: number | null
   have: string[]; missing: string[]; use_soon: string[]
+  /** Of have: what there isn't enough of. buy is the rest. */
+  short: { name: string; need: string; have: string; buy: string }[]
   /** Spices it takes that aren't in the fridge list: worth a look, not counted as missing. */
   cupboard: string[]
 }
@@ -412,8 +416,8 @@ export const api = {
   deleteEntry: (id: number) => request<{ ok: boolean }>('DELETE', `/plan/${id}`),
 
   grocery: () => request<GroceryItem[]>('GET', '/grocery'),
-  generateGrocery: (start: string, end: string, include_queue: boolean) =>
-    request<GroceryItem[]>('POST', '/grocery/generate', { start, end, include_queue }),
+  generateGrocery: (start: string, end: string, include_queue: boolean, use_fridge: boolean) =>
+    request<GroceryItem[]>('POST', '/grocery/generate', { start, end, include_queue, use_fridge, day: today() }),
   addGrocery: (item: { name: string; amount?: string; aisle?: string }) =>
     request<GroceryItem>('POST', '/grocery', item),
   updateGrocery: (id: number, patch: Partial<Pick<GroceryItem, 'name' | 'amount' | 'aisle' | 'checked'>>) =>
