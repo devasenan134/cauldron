@@ -28,7 +28,7 @@ your own.
   missing ingredients one tap from the grocery list. It checks amounts too, when they can be compared.
 - **Shopping alerts**: what the meals of the next three days need that you don't have. Turn on
   notifications in Settings for a daily reminder of what to buy and what to use up. Android checks
-  in the background; the website notifies while it's open.
+  in the background, and the website reaches you even when it's closed.
 - **Cooking mode**: one step at a time, hands-free with "next step" and "previous step". The website
   can read steps aloud.
 - **Shared household**: invite your partner to share groceries, fridge items, meals and the

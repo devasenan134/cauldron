@@ -1,15 +1,21 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api'
 import { useMe } from '../auth'
 import { addDays, today, weekStart } from '../dates'
 import { EXPIRY_DAYS, shoppingMessage } from '../kitchen'
+import { pushOn, startPush } from '../push'
 import { useRemindersOn } from '../reminders'
 
-/** In-browser reminders run while the website is open. */
+/** Keeps this browser's pushes going; where it can't have them, notifies while the website is open. */
 export default function KitchenReminders() {
   const me = useMe().data
-  const enabled = useRemindersOn()
+  const on = useRemindersOn()
+  const [pushed, setPushed] = useState(pushOn)
+  // Once per visit: browsers replace subscriptions now and then, and signing in again starts a new one.
+  const email = me?.email
+  useEffect(() => { if (on && email) void startPush().then(setPushed) }, [on, email])
+  const enabled = on && !pushed
   const day = today()
   const week = weekStart(day)
   const stock = useQuery({ queryKey: ['inventory'], queryFn: api.inventory, enabled, refetchInterval: 60_000 })

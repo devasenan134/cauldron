@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, SignedOut } from './api'
+import { setReminders } from './reminders'
 
 // Minimal types for Google Identity Services (https://accounts.google.com/gsi/client).
 type GoogleId = {
@@ -51,6 +52,8 @@ function useSignedOutAfter(mutationFn: () => Promise<unknown>) {
   return useMutation({
     mutationFn,
     onSuccess: () => {
+      // The next person to use this browser didn't ask for them. (Signing out already ended them on the server.)
+      void setReminders(false)
       window.google?.accounts.id.disableAutoSelect()
       qc.setQueryData(ME, null)
       // Drop the previous user's data (but keep the query the gate is watching).
