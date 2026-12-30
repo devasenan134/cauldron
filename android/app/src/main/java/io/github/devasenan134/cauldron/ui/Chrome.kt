@@ -71,7 +71,7 @@ fun screenPadding(horizontal: Dp = 20.dp, top: Dp = 0.dp) =
 
 /** A tab's big title, with its actions and the avatar (which opens Settings). */
 @Composable
-fun ScreenHeader(title: String, subtitle: String? = null, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun ScreenHeader(title: String, subtitle: String? = null, back: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) = Column {
     Row(
         Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -87,6 +87,14 @@ fun ScreenHeader(title: String, subtitle: String? = null, back: (() -> Unit)? = 
         }
         actions()
     }
+    val outbox = app().outbox
+    val pending by outbox.pending.collectAsState()
+    val held by outbox.held.collectAsState()
+    if (held && pending > 0) Text(
+        "${plural(pending.toDouble(), "change")} saved on this phone. ${if (pending == 1) "It" else "They"}’ll sync when you’re back online.",
+        color = C.purpleFg, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().background(C.purpleBg, RoundedCornerShape(16.dp)).padding(12.dp),
+    )
 }
 
 @Composable

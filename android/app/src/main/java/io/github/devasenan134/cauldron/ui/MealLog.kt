@@ -65,11 +65,11 @@ class MealLog(private val app: CauldronApp, private val onError: (String) -> Uni
                 eatenKcal = when (status) { "out" -> outKcal; "eaten" -> it.kcal; else -> null })
         }
         send {
-            val now = app.api.updateEntry(e.id, buildJsonObject {
+            val now = app.store.updateEntry(e.id, buildJsonObject {
                 put("status", status?.let { JsonPrimitive(it) } ?: JsonNull)
                 if (status == "out") put("out_kcal", outKcal?.let { JsonPrimitive(it) } ?: JsonNull)
             })
-            if (now.took.isNotEmpty()) Toast.makeText(app, "Used from the fridge: ${now.took.joinToString(", ")}", Toast.LENGTH_LONG).show()
+            if (!now?.took.isNullOrEmpty()) Toast.makeText(app, "Used from the fridge: ${now.took.joinToString(", ")}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -82,7 +82,7 @@ class MealLog(private val app: CauldronApp, private val onError: (String) -> Uni
         asking = null
         if (t.entry != null) patch(t.entry, "out", kcal)
         else send {
-            app.api.addEntry(buildJsonObject {
+            app.store.addEntry(buildJsonObject {
                 put("day", t.day); put("meal", t.meal); put("status", "out")
                 put("out_kcal", kcal?.let { JsonPrimitive(it) } ?: JsonNull)
             })

@@ -128,7 +128,7 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
     var foldering by remember { mutableStateOf(false) }
     fun toggleFavorite(r: RecipeDetail) {
         store.putRecipe(r.copy(favorite = !r.favorite)) // at once
-        scope.launch { runCatching { app.api.setFavorite(r.id, !r.favorite) }.onFailure { store.putRecipe(r); snackbar.showSnackbar(it.friendly()) } }
+        scope.launch { runCatching { app.store.setFavorite(r.id, !r.favorite) }.onFailure { store.putRecipe(r); snackbar.showSnackbar(it.friendly()) } }
     }
     var sharing by remember { mutableStateOf(false) }
     fun toggleShared(r: RecipeDetail) {
@@ -333,7 +333,7 @@ private fun FolderSheet(r: RecipeDetail, onDismiss: () -> Unit, changed: (Recipe
     fun set(folderId: Int, on: Boolean) {
         inIds = if (on) inIds + folderId else inIds - folderId
         changed(r.copy(folderIds = inIds.toList()))
-        scope.launch { runCatching { app.api.setInFolder(folderId, r.id, on) } }
+        scope.launch { runCatching { app.store.setInFolder(folderId, r.id, on) } }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = C.bg) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
@@ -496,7 +496,7 @@ private fun AddToPlanSheet(r: RecipeDetail, onDismiss: () -> Unit, done: (String
                     busy = true
                     scope.launch {
                         try {
-                            app.api.addEntry(buildJsonObject {
+                            app.store.addEntry(buildJsonObject {
                                 put("day", day?.let { JsonPrimitive(it) } ?: JsonNull)
                                 put("recipe_id", r.id)
                                 put("meal", meal)
@@ -744,7 +744,7 @@ private fun MakePrepSheet(r: RecipeDetail, onDismiss: () -> Unit, done: (String,
                     busy = true
                     scope.launch {
                         try {
-                            app.api.addEntry(buildJsonObject {
+                            app.store.addEntry(buildJsonObject {
                                 put("day", day?.let { JsonPrimitive(it) } ?: JsonNull)
                                 put("recipe_id", r.id)
                                 grams.toDoubleOrNull()?.takeIf { it > 0 }?.let { put("made_grams", it) }

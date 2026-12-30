@@ -348,7 +348,7 @@ fun FolderScreen(id: Int, back: () -> Unit, openRecipe: (Int) -> Unit) {
     }
     LaunchedEffect(id) { load() }
     fun remove(recipeId: Int) = scope.launch {
-        runCatching { if (favorites) app.api.setFavorite(recipeId, false) else app.api.setInFolder(id, recipeId, false) }
+        runCatching { if (favorites) app.store.setFavorite(recipeId, false) else app.store.setInFolder(id, recipeId, false) }
         load()
     }
 

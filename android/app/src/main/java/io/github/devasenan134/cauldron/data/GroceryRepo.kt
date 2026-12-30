@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -34,9 +33,9 @@ class GroceryRepo(private val api: Api, dir: File) {
     private val stateLock = Mutex()
     private val syncLock = Mutex()
 
-    private val _items = MutableStateFlow(read<List<GroceryItem>>(listFile) ?: emptyList())
+    private val _items = MutableStateFlow(listFile.readJson<List<GroceryItem>>() ?: emptyList())
     val items: StateFlow<List<GroceryItem>> = _items
-    private var queue: List<Op> = read<List<Op>>(queueFile) ?: emptyList()
+    private var queue: List<Op> = queueFile.readJson<List<Op>>() ?: emptyList()
     private val _pending = MutableStateFlow(queue.size)
     /** Changes not yet on the server. */
     val pending: StateFlow<Int> = _pending
@@ -79,7 +78,7 @@ class GroceryRepo(private val api: Api, dir: File) {
                 send(op)
                 stateLock.withLock {
                     queue = queue.drop(1).map(::remap)
-                    write(queueFile, queue)
+                    queueFile.writeJson(queue)
                     _pending.value = queue.size
                 }
             }
@@ -120,7 +119,7 @@ class GroceryRepo(private val api: Api, dir: File) {
     private suspend fun change(op: Op, apply: (List<GroceryItem>) -> List<GroceryItem>) {
         stateLock.withLock {
             queue = queue + remap(op)
-            write(queueFile, queue)
+            queueFile.writeJson(queue)
             _pending.value = queue.size
             save(apply(_items.value))
         }
@@ -136,15 +135,6 @@ class GroceryRepo(private val api: Api, dir: File) {
 
     private fun save(list: List<GroceryItem>) {
         _items.value = list
-        write(listFile, list)
-    }
-
-    private inline fun <reified T> read(file: File): T? =
-        runCatching { Api.json.decodeFromString<T>(file.readText()) }.getOrNull()
-
-    private inline fun <reified T> write(file: File, value: T) {
-        val tmp = File(file.path + ".tmp")
-        tmp.writeText(Api.json.encodeToString(value))
-        tmp.renameTo(file)
+        listFile.writeJson(list)
     }
 }

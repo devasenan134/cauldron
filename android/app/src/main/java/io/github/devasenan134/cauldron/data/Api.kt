@@ -252,6 +252,9 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
         }
     }
 
+    /** A change from the [Outbox]. */
+    suspend fun send(op: Outbox.Op): String = call(op.method, op.path, op.body ?: if (op.method == "DELETE") null else JsonObject(emptyMap()), emptyArray())
+
     // --- plumbing
 
     private suspend inline fun <reified T> get(path: String, vararg query: Pair<String, String>): T =

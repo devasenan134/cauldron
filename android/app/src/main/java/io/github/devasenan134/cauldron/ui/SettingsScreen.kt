@@ -63,6 +63,7 @@ import io.github.devasenan134.cauldron.data.Session
 import io.github.devasenan134.cauldron.data.clearGoogleState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
@@ -108,6 +109,7 @@ fun SettingsScreen(back: () -> Unit, openLibraries: () -> Unit, openHousehold: (
                 OutlinedButton(
                     onClick = {
                         app.scope.launch {
+                            withTimeoutOrNull(5_000) { app.outbox.ready() } // signing out forgets what isn't sent yet
                             runCatching { app.api.signOut() }
                             clearGoogleState(context)
                             app.signOutLocally()
