@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.automirrored.outlined.ListAlt
+import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,6 +64,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -91,7 +94,7 @@ private fun aisleRank(aisle: String) = AISLE_ORDER.indexOfFirst { aisle.lowercas
 private fun aisleEmoji(aisle: String) = AISLE_EMOJI.entries.firstOrNull { aisle.lowercase().contains(it.key) }?.value ?: "🛒"
 
 @Composable
-fun GroceryScreen(openPlan: () -> Unit, back: () -> Unit) {
+fun GroceryScreen(openPlan: () -> Unit, back: (() -> Unit)?, openFridge: () -> Unit) {
     val app = app()
     val repo = app.grocery
     val scope = rememberCoroutineScope()
@@ -103,14 +106,24 @@ fun GroceryScreen(openPlan: () -> Unit, back: () -> Unit) {
     var templatesOpen by remember { mutableStateOf(false) }
     val tick = rememberTick()
 
+    var stocking by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    // A server from before 0.20 can't move things to the fridge: no button then.
+    val canStock = app.kitchen.alerts.collectAsState().value != null
+
+    /** Bought: into the fridge (null: everything in the cart). */
+    fun stock(bought: List<GroceryItem>?) {
+        if (stocking) return
+        stocking = true; error = null
+        scope.launch { try { app.kitchen.stock(bought) } catch (e: Exception) { error = e.friendly() } finally { stocking = false } }
+    }
+
     suspend fun sync() = try { repo.sync() } catch (_: IOException) { }
     LaunchedEffect(Unit) { sync() }
-    fun act(block: suspend () -> Unit) = scope.launch { block() }
+    fun act(block: suspend () -> Unit) = scope.launch { block(); app.kitchen.load() }
     fun addItem() {
         if (name.isBlank()) return
-        // "Paneer 200 g" -> name + amount: a trailing number (and unit) is the amount.
-        val m = Regex("""^(.*?)\s+(\d[\d.,/]*\s*\p{L}{0,6})$""").find(name.trim())
-        val (n, a) = if (m != null) m.groupValues[1] to m.groupValues[2] else name.trim() to ""
+        val (n, a) = splitAmount(name)
         name = ""
         act { repo.add(n, a) }
     }
@@ -122,13 +135,15 @@ fun GroceryScreen(openPlan: () -> Unit, back: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenHeader("Grocery", subtitle = if (items.isEmpty()) "Your list" else "${done.size} of ${items.size} in the cart", back = back) {
-            TextButton(onClick = { templatesOpen = true }) {
+            TextButton(onClick = { templatesOpen = true }, modifier = Modifier.offset(x = 12.dp)) {
                 Icon(Icons.AutoMirrored.Outlined.ListAlt, null, tint = C.ink, modifier = Modifier.size(20.dp))
                 Text("  Templates", color = C.ink, fontWeight = FontWeight.SemiBold)
             }
         }
-        PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; sync(); refreshing = false } }) {
-            LazyColumn(contentPadding = screenPadding(top = 4.dp), modifier = Modifier.fillMaxSize()) {
+        KitchenTabs(grocery = true) { openFridge() }
+        PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; sync(); app.kitchen.load(); refreshing = false } }) {
+            LazyColumn(contentPadding = screenPadding(top = 8.dp), modifier = Modifier.fillMaxSize()) {
+                item(key = "alert") { ShoppingAlertCard(Modifier.padding(bottom = 16.dp)) }
                 if (items.isNotEmpty()) item(key = "progress") {
                     Box(Modifier.padding(bottom = 10.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(C.line)) {
                         Box(Modifier.fillMaxHeight().fillMaxWidth(progress).clip(RoundedCornerShape(50))
@@ -160,11 +175,14 @@ fun GroceryScreen(openPlan: () -> Unit, back: () -> Unit) {
                 if (done.isNotEmpty()) {
                     item(key = "done") {
                         ListHeader("In the cart", done.size, Modifier.animateItem()) {
+                            if (canStock) TextButton(enabled = !stocking, onClick = { stock(null) }) { Text("Put in fridge", color = C.goText, fontWeight = FontWeight.SemiBold) }
                             TextButton(onClick = { act { repo.clearChecked() } }) { Text("Clear", color = C.ink, fontWeight = FontWeight.SemiBold) }
                         }
                     }
+                    error?.let { item(key = "error") { Text(it, color = C.danger, style = MaterialTheme.typography.bodySmall) } }
                     items(done, key = { it.id }) { item ->
-                        ItemRow(item, Modifier.animateItem(), onToggle = { tick(); act { repo.check(item) } }, onRemove = { act { repo.remove(item) } })
+                        ItemRow(item, Modifier.animateItem(), onToggle = { tick(); act { repo.check(item) } }, onRemove = { act { repo.remove(item) } },
+                            onStock = if (canStock) { { stock(listOf(item)) } } else null)
                     }
                 }
             }
@@ -174,14 +192,15 @@ fun GroceryScreen(openPlan: () -> Unit, back: () -> Unit) {
 }
 
 @Composable
-private fun AddPill(value: String, onChange: (String) -> Unit, onAdd: () -> Unit) {
+fun AddPill(value: String, onChange: (String) -> Unit, onAdd: () -> Unit, hint: String = "Add an item, e.g. “Paneer 200 g”", extra: @Composable () -> Unit = {}) {
     Surface(color = C.surface, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(50), ambientColor = C.ink.copy(alpha = 0.2f), spotColor = C.ink.copy(alpha = 0.2f))) {
         Row(Modifier.padding(start = 20.dp, end = 6.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text("Add an item, e.g. “Paneer 200 g”", color = C.muted.copy(alpha = 0.8f))
+                if (value.isEmpty()) Text(hint, color = C.muted.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 BasicTextField(value, onChange, singleLine = true, textStyle = TextStyle(fontSize = 16.sp, color = C.ink), cursorBrush = SolidColor(C.goText),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onAdd() }), modifier = Modifier.fillMaxWidth())
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { onAdd() }), modifier = Modifier.fillMaxWidth().semantics { contentDescription = hint })
             }
+            extra()
             Box(Modifier.size(44.dp).clip(CircleShape).background(if (value.isBlank()) C.line else C.ink).pressable(onAdd, 0.85f), contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Add, "Add", tint = C.bg)
             }
@@ -195,12 +214,12 @@ private fun ListHeader(title: String, count: Int, modifier: Modifier = Modifier,
     Row(modifier.fillMaxWidth().padding(top = 18.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("$title · $count", color = C.muted, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
         Box(Modifier.weight(1f).padding(start = 12.dp).height(1.dp).background(C.line))
-        trailing()
+        Row(Modifier.offset(x = 12.dp)) { trailing() }
     }
 }
 
 @Composable
-private fun ItemRow(item: GroceryItem, modifier: Modifier, onToggle: () -> Unit, onRemove: () -> Unit) {
+private fun ItemRow(item: GroceryItem, modifier: Modifier, onToggle: () -> Unit, onRemove: () -> Unit, onStock: (() -> Unit)? = null) {
     val checked = item.checked
     val box by animateColorAsState(if (checked) C.ink else Color.Transparent, label = "check")
     Row(
@@ -216,6 +235,9 @@ private fun ItemRow(item: GroceryItem, modifier: Modifier, onToggle: () -> Unit,
             }
             if (item.sources.isNotEmpty() && !checked) Text(item.sources.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                 color = C.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onStock != null) Box(Modifier.size(36.dp).clip(CircleShape).pressable(onStock, 0.85f), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Kitchen, "Put ${item.name} in the fridge", tint = C.muted, modifier = Modifier.size(18.dp))
         }
         Box(Modifier.size(36.dp).clip(CircleShape).pressable(onRemove, 0.85f), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.Close, "Remove ${item.name}", tint = C.faint.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))

@@ -20,6 +20,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,8 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.devasenan134.cauldron.R
+import io.github.devasenan134.cauldron.data.ApiException
+import io.github.devasenan134.cauldron.data.GoogleUnavailable
 import io.github.devasenan134.cauldron.data.MobileSignIn
+import io.github.devasenan134.cauldron.data.googleIdToken
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 @Composable
 fun SignInScreen() {
@@ -48,6 +53,34 @@ fun SignInScreen() {
     val context = LocalContext.current
     val busy by MobileSignIn.busy.collectAsState()
     val error by MobileSignIn.error.collectAsState()
+    val scope = rememberCoroutineScope()
+    var tried by remember { mutableStateOf(false) } // offer the browser once Google's own sheet didn't end in a sign-in
+
+    fun inBrowser() { app.scope.launch { MobileSignIn.begin(app, context) } }
+
+    /** Google's own account sheet; where Google can't show or finish it, the browser instead. */
+    fun signIn() = scope.launch {
+        MobileSignIn.busy.value = true
+        MobileSignIn.error.value = null
+        try {
+            val idToken = googleIdToken(context)
+            if (idToken != null) {
+                app.session.signedIn(app.api.signIn(idToken))
+                app.scope.launch { app.updates.checkNowAndThen() }
+            }
+        } catch (e: GoogleUnavailable) {
+            inBrowser()
+        } catch (e: ApiException) {
+            MobileSignIn.error.value = if (e.code == 403 && "guest list" in (e.message ?: ""))
+                "This Google account isn't on Cauldron's guest list. Ask the owner to add it."
+            else e.friendly()
+        } catch (e: IOException) {
+            MobileSignIn.error.value = e.friendly()
+        } finally {
+            tried = true
+            MobileSignIn.busy.value = false
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).padding(28.dp)) {
@@ -60,14 +93,15 @@ fun SignInScreen() {
             Spacer(Modifier.weight(1f))
             Button(
                 enabled = !busy,
-                onClick = {
-                    app.scope.launch { MobileSignIn.begin(app, context) }
-                },
+                onClick = { signIn() },
                 colors = ButtonDefaults.buttonColors(containerColor = C.ink, contentColor = C.bg),
                 modifier = Modifier.fillMaxWidth().height(58.dp),
             ) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = C.bg, strokeWidth = 2.dp)
                 else Text("Continue with Google", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            }
+            if (tried || error != null) TextButton(enabled = !busy, onClick = ::inBrowser, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text("Sign in with the browser instead", color = C.ink, fontWeight = FontWeight.SemiBold)
             }
             error?.let { Text(it, color = C.danger, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) }
             LegalLinks(Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))

@@ -107,6 +107,7 @@ fun HomeScreen(openRecipe: (Int) -> Unit, openTab: (String) -> Unit, openGrocery
         }
 
         item { CaloriesCard(eaten, planned, goal, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { editingGoal = true } }
+        item { ShoppingAlertRow(openGrocery, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
         item {
             // The grocery list lives here now (Profile took its tab).
             val toBuy = grocery.count { !it.checked }
@@ -277,10 +278,18 @@ private fun LogPanel(meal: String, entries: List<PlanEntry>, log: MealLog, openR
     }
 }
 
+/** A meal's photo, or a pot where it has none. */
+@Composable
+private fun MealPhoto(url: String?) =
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(C.surfaceAlt), contentAlignment = Alignment.Center) {
+        if (url == null) Text("🍲", fontSize = 20.sp)
+        else AsyncImage(thumb(url, 120), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    }
+
 @Composable
 private fun MealRow(e: PlanEntry, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().pressable(onClick, 0.98f).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(thumb(e.imageUrl, 120), null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+        MealPhoto(e.imageUrl)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(e.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(when { e.isLeftover -> "Leftovers"; e.isBatch -> "Batch · cook ${num(e.cookPortions ?: 0.0)}"; else -> plural(e.servings, "serving") },
@@ -296,7 +305,7 @@ private fun FridgeAlert(b: PlanEntry, onClick: () -> Unit) {
     val soon = age >= 3
     Surface(color = if (soon) C.pinkBg else C.surface, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).pressable(onClick, 0.98f)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(thumb(b.imageUrl, 120), null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)))
+            MealPhoto(b.imageUrl)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(b.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (soon) "Cooked $age days ago · eat soon" else if (age == 0L) "Cooked today" else "Cooked ${plural(age.toDouble(), "day")} ago",

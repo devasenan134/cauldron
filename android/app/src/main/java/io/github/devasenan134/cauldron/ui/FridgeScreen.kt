@@ -79,7 +79,7 @@ import kotlin.math.roundToInt
 private const val EAT_SOON_DAYS = 3
 
 @Composable
-fun FridgeScreen(openRecipe: (Int) -> Unit) {
+fun FridgeScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
     val app = app()
     val store = app.store
     val scope = rememberCoroutineScope()
@@ -116,13 +116,17 @@ fun FridgeScreen(openRecipe: (Int) -> Unit) {
             ScreenHeader("Fridge", subtitle = listOfNotNull(
                 if (cooked.isNotEmpty()) "${plural(portions, "portion")} ready to eat" else null,
                 if (preps.isNotEmpty()) plural(preps.size.toDouble(), "prepped ingredient") else null,
-            ).joinToString(" · ").ifEmpty { "Batch cooking and prep" })
+            ).joinToString(" · ").ifEmpty { "What you have, and what to make with it" })
+            KitchenTabs(grocery = false) { openGrocery() }
             Loaded(load, retry) { _ ->
-                PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; runCatching { store.loadBatches() }; runCatching { store.loadPrepStock() }; refreshing = false } }) {
+                PullToRefreshBox(refreshing, onRefresh = { scope.launch { refreshing = true; runCatching { store.loadBatches() }; runCatching { store.loadPrepStock() }; app.kitchen.load(); refreshing = false } }) {
                     LazyColumn(contentPadding = screenPadding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize()) {
-                        item { FridgeInventory(openRecipe) }
+                        item { ShoppingAlertCard() }
+                        item { FridgeInventory() }
+                        item { CookIdeas(openRecipe) }
+                        item { SectionLabel("Cooked") }
                         if (cooked.isEmpty() && preps.isEmpty()) item {
-                            Empty("🥡", "Nothing in the fridge", "Plan a meal that cooks more than you eat (or use Batch cook on a planned meal). Once its day comes, the rest shows up here.")
+                            Empty("🥡", "No cooked portions", "Plan a meal that cooks more than you eat (or use Batch cook on a planned meal). Once its day comes, the rest shows up here.")
                         }
                         items(cooked, key = { it.id }) { b ->
                             BatchCard(b, Modifier.animateItem(), open = { b.recipeId?.let(openRecipe) },
