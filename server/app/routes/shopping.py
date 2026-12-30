@@ -7,7 +7,7 @@ from sqlmodel import Field, Session, SQLModel, col, select
 
 from ..db import get_session
 from ..deps import current_user
-from ..household_models import HouseholdItem, HouseholdMember
+from ..fridge import ENOUGH, Need as Take, Stock
 from ..kitchen_match import Amount, amount, core, in_cupboard, is_staple, parse_amount
 from ..models import GroceryItem, Ingredient, PlanEntry, Recipe, User
 from ..prep import ledger
@@ -16,7 +16,14 @@ from .inventory import InventoryItem, items_for
 from .recipes import visible
 
 router = APIRouter(tags=["shopping"])
-SOON = 3  # days: "use it soon"
+
+
+class Short(SQLModel):
+    """An ingredient there's some of, but not enough for the recipe."""
+    name: str
+    need: str
+    have: str
+    buy: str  # the rest
 
 
 class CookIdea(SQLModel):
@@ -26,6 +33,7 @@ class CookIdea(SQLModel):
     total_minutes: int | None
     have: list[str]
     missing: list[str]
+    short: list[Short] = []  # of have: what there isn't enough of
     cupboard: list[str]  # spices it takes: worth a look, not counted as missing
     use_soon: list[str]  # of have: what expires within three days
 
@@ -34,6 +42,7 @@ class Need(SQLModel):
     name: str
     amount: str  # what the meals take
     in_fridge: str  # how much of it you have, when it's not enough; "" for none
+    buy: str = ""  # what's left to buy
     aisle: str
     meals: list[str]
     on_list: bool  # already on the grocery list, not bought yet
@@ -48,49 +57,6 @@ class Alerts(SQLModel):
     low: list[str] = []  # fridge items at or below their reorder level, not on the list or in the cart
 
 
-class Stock:
-    """What's in the fridge, looked up by food. Expired and used-up items don't count."""
-
-    def __init__(self, session: Session, user: User, day: date):
-        self.items: dict[frozenset[str], list[Amount | None]] = {}  # None: some, but not how much
-        self.soon: set[frozenset[str]] = set()
-        for i in items_for(session, user):
-            if i.quantity > 0 and not (i.expires_on and i.expires_on < day):
-                self._add(i.name, amount(i.quantity, i.unit), i.expires_on, day)
-        shared = session.exec(select(HouseholdItem).join(HouseholdMember, HouseholdMember.household_id == HouseholdItem.household_id)
-                              .where(HouseholdMember.user_id == user.id, HouseholdItem.kind == "fridge", HouseholdItem.checked == False))  # noqa: E712
-        own = {i.name.casefold() for i in items_for(session, user)}
-        for i in shared:
-            # Sharing copies your own items there: don't count them twice.
-            if i.name.casefold() not in own and not (i.due_on and i.due_on < day):
-                self._add(i.name, None, i.due_on, day)
-
-    def _add(self, name: str, much: Amount | None, expires: date | None, day: date) -> None:
-        if not (key := core(name)):
-            return
-        self.items.setdefault(key, []).append(much)
-        if expires and expires <= day + timedelta(days=SOON):
-            self.soon.add(key)
-
-    def has(self, name: str) -> bool:
-        return core(name) in self.items
-
-    def short_of(self, name: str, need: list[Amount]) -> str | None:
-        """None if there's enough; else what there is of it. Amounts that can't be compared count as enough."""
-        have = self.items.get(core(name))
-        if have is None:
-            return ""
-        if len(need) != 1 or any(h is None or h.kind != need[0].kind for h in have):
-            return None
-        total = sum(h.value for h in have if h)
-        return None if total >= need[0].value * 0.95 else Amount(total, need[0].kind).text()
-
-
-def amounts_of(t: Tally) -> list[Amount]:
-    out = [amount(n, unit) for unit, n in t.counts.items()]
-    return out + ([Amount(t.grams, "g")] if t.grams else [])
-
-
 @router.get("/inventory/suggestions/cook", response_model=list[CookIdea])
 def cook_ideas(day: date | None = None, limit: int = 24, session: Session = Depends(get_session), user: User = Depends(current_user)):
     """Recipes you can make with what's in the fridge: the ones with everything first, then the closest."""
@@ -98,7 +64,7 @@ def cook_ideas(day: date | None = None, limit: int = 24, session: Session = Depe
     stock = Stock(session, user, day)
     made = ledger(session, user)
     preps = {made.kitchen.recipes[e.recipe_id].id for e in made.sessions if e.day and e.day <= day and made.left(e) > 0}
-    if not stock.items and not preps:
+    if not stock.lots and not preps:
         return []
     recipes = {r.id: r for r in session.exec(select(Recipe).where(visible(user), Recipe.is_prep == False))}  # noqa: E712
     ings: dict[int, list[Ingredient]] = {}
@@ -107,24 +73,36 @@ def cook_ideas(day: date | None = None, limit: int = 24, session: Session = Depe
         ings.setdefault(i.recipe_id, []).append(i)
     out = []
     for rid, lines in ings.items():
-        have, missing, soon, spices = {}, {}, {}, {}
+        have, missing, soon, spices, takes = {}, {}, {}, {}, {}
         for i in lines:
             name, key = i.name.strip(), core(i.name)
             if not key or is_staple(name) or optional(i):
                 continue
-            if i.prep_id in preps or (key in stock.items):
+            if i.prep_id in preps or key in stock:
                 have[key] = name
+                if not i.prep_id:
+                    takes.setdefault(key, Take(name)).add(i, 1)
                 if key in stock.soon:
                     soon[key] = name
             else:
                 (spices if in_cupboard(name) else missing)[key] = name
         if have:
             r = recipes[rid]
-            out.append(CookIdea(id=rid, title=r.title, image_url=r.image_url, total_minutes=r.total_minutes,
+            short = [Short(name=n.name, **gap) for n in takes.values() if (gap := gap_in(stock, n))]
+            out.append(CookIdea(short=short, id=rid, title=r.title, image_url=r.image_url, total_minutes=r.total_minutes,
                                 have=list(have.values()), missing=list(missing.values()), cupboard=list(spices.values()), use_soon=list(soon.values())))
-    out.sort(key=lambda c: (bool(c.missing), -len(c.use_soon) if not c.missing else 0,
-                            -len(c.have) / (len(c.have) + len(c.missing)), -len(c.use_soon), c.title.casefold()))
+    # Not enough of something is better than none of it.
+    out.sort(key=lambda c: (bool(c.missing or c.short), -len(c.use_soon) if not c.missing and not c.short else 0,
+                            (len(c.short) / 2 - len(c.have)) / (len(c.have) + len(c.missing)), -len(c.use_soon), c.title.casefold()))
     return out[:max(1, min(limit, 100))]
+
+
+def gap_in(stock: Stock, need: Take) -> dict | None:
+    """What's in and what's left to buy, when it's not enough; None when it is, or there's no telling."""
+    cover = stock.cover(need)
+    if cover is None or cover >= ENOUGH or not (whole := need.part(1)):
+        return None
+    return {"need": plural(whole), "have": plural(need.part(cover)) if cover else "", "buy": plural(need.part(1 - cover).to_buy())}
 
 
 def plural(a: Amount) -> str:
@@ -149,31 +127,30 @@ def alerts_for(session: Session, user: User, day: date, days: int) -> Alerts:
         return Alerts(until=until, meals=0, first_day=None, needs=[], low=low)
     stock = Stock(session, user, day)
     # The same food can go by two names in two recipes: one line for it.
-    merged: dict[frozenset[str], tuple[Tally, list[Amount], list[str]]] = {}
+    merged: dict[frozenset[str], tuple[Tally, Take, list[str]]] = {}
     for t in tally(session, user, entries).values():
         key = core(t.name)
         if not key or is_staple(t.name) or key in in_cart or (not t.counts and not t.grams and all(x in NO_AMOUNT for x in t.labels)):
             continue
-        first, much, meals = merged.setdefault(key, (t, [], []))
-        for a in amounts_of(t):
-            same = next((n for n, b in enumerate(much) if b.kind == a.kind), None)
-            if same is None:
-                much.append(a)
-            else:
-                much[same] = Amount(much[same].value + a.value, a.kind)
+        if key not in merged:
+            merged[key] = (t, t.need, list(t.sources))
+            continue
+        first, need, meals = merged[key]
+        need.merge(t.need)
         meals += [m for m in t.sources if m not in meals]
         first.aisle = first.aisle or t.aisle
         first.labels += [x for x in t.labels if x not in first.labels]
     needs, cupboard = [], []
-    for key, (t, much, meals) in merged.items():
-        have = stock.short_of(t.name, much)
-        if have is None:
+    for key, (t, need, meals) in merged.items():
+        gap = gap_in(stock, need)
+        if key in stock and gap is None:
             continue
         if in_cupboard(t.name) and key not in on_list:
             cupboard.append(t.name)
             continue
-        text = " + ".join(plural(a.to_buy()) for a in much) or ", ".join(t.labels)
-        needs.append(Need(name=t.name, amount=text, in_fridge=have, aisle=t.aisle or "Other", meals=meals, on_list=key in on_list))
+        text = " + ".join(plural(Amount(n, kind).to_buy()) for kind, n in need.much.items()) or ", ".join(t.labels)
+        needs.append(Need(name=t.name, amount=text, in_fridge=(gap or {}).get("have", ""), buy=gap["buy"] if gap and gap["have"] else text,
+                          aisle=t.aisle or "Other", meals=meals, on_list=key in on_list))
     needs.sort(key=lambda n: (n.on_list, n.aisle, n.name.casefold()))
     needed = {core(n.name) for n in needs}
     return Alerts(until=until, meals=len(entries), first_day=entries[0].day, needs=needs, cupboard=cupboard, low=[n for n in low if core(n) not in needed])
@@ -199,7 +176,7 @@ def add_needed(body: DaysIn, session: Session = Depends(get_session), user: User
         session.add(GroceryItem(owner_id=user.id, name=t["name"], aisle=t["aisle"], manual=True))
     for n in found.needs:
         if not n.on_list:
-            session.add(GroceryItem(owner_id=user.id, name=n.name, amount=n.amount, aisle=n.aisle, manual=True, sources=n.meals))
+            session.add(GroceryItem(owner_id=user.id, name=n.name, amount=n.buy, aisle=n.aisle, manual=True, sources=n.meals))
     session.commit()
     return alerts_for(session, user, day, body.days)
 

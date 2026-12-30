@@ -1,10 +1,11 @@
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import Field, Session, SQLModel, col, select
 
 from ..db import get_session
 from ..deps import current_user
+from ..fridge import settle, took_text
 from ..models import PlanEntry, Recipe, User
 from ..prep import Ledger, ledger
 from .recipes import owned_recipe
@@ -34,6 +35,7 @@ class EntryOut(SQLModel):
     meal: str = "dinner"
     status: str | None = None  # logged: "eaten" or "out"
     out_kcal: float | None = None
+    took: list[str] = []  # what cooking it used from the fridge ("200 g Paneer")
     eaten_kcal: float | None = None  # what the log counts: the meal's kcal, or your guess for eating out
 
 
@@ -76,6 +78,7 @@ class EntryIn(SQLModel):
     meal: str = "dinner"
     status: str | None = None  # "out": log eating out at a meal with nothing planned (a title-less note)
     out_kcal: float | None = None
+    once: str | None = Field(default=None, max_length=64)  # sent again with the same name, it's added once
 
 
 class EntryPatch(SQLModel):
@@ -136,7 +139,7 @@ def entries_out(session: Session, user: User, entries: list[PlanEntry], book: Le
                             grams_left=book.left(e) if prep else None,
                             short=[{"prep_id": p, "title": kitchen.recipes[p].title if p in kitchen.recipes else "", "grams": g}
                                    for (eid, p), g in book.short.items() if eid == e.id],
-                            meal=e.meal, status=e.status, out_kcal=e.out_kcal,
+                            meal=e.meal, status=e.status, out_kcal=e.out_kcal, took=took_text(e),
                             eaten_kcal=(e.out_kcal if e.status == "out" else
                                         round(per * e.servings, 1) if e.status == "eaten" and per is not None else None)))
     return out
@@ -198,6 +201,10 @@ def get_plan(start: date, days: int = 7, session: Session = Depends(get_session)
 
 @router.post("/plan", response_model=EntryOut)
 def add_entry(body: EntryIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    if body.once:
+        there = session.exec(select(PlanEntry).where(PlanEntry.owner_id == user.id, PlanEntry.once == body.once)).first()
+        if there:
+            return entries_out(session, user, [there])[0]
     if body.leftover_of is not None:
         source = owned_entry(session, body.leftover_of, user)
         body.recipe_id = None
@@ -216,13 +223,15 @@ def add_entry(body: EntryIn, session: Session = Depends(get_session), user: User
     entry = PlanEntry(owner_id=user.id, recipe_id=body.recipe_id, leftover_of=body.leftover_of,
                       title=body.title.strip(), servings=body.servings, cook_portions=body.cook_portions,
                       made_grams=body.made_grams if body.made_grams and body.made_grams > 0 else None,
-                      meal=check_meal(body.meal))
+                      meal=check_meal(body.meal), once=body.once)
     check_batch(entry)
     session.add(entry)
     session.flush()
     if body.status:
         log(session, entry, body.status, body.out_kcal)
     place(session, user, entry, body.day, body.position)
+    if entry.status:
+        settle(session, user, entry)
     session.commit()
     return entries_out(session, user, [entry])[0]
 
@@ -258,6 +267,9 @@ def update_entry(entry_id: int, body: EntryPatch, session: Session = Depends(get
     if "status" in fields or ("out_kcal" in fields and entry.status == "out"):
         log(session, entry, fields.get("status", entry.status), fields.get("out_kcal", entry.out_kcal))
     check_batch(entry)
+    # A meal logged before the fridge kept amounts took nothing: leave it so, unless it's logged anew.
+    if "status" in fields or entry.took:
+        settle(session, user, entry)
     if "day" in fields or "position" in fields or fields.get("meal"):
         place(session, user, entry, fields.get("day", entry.day), fields.get("position"),
               check_meal(fields["meal"]) if fields.get("meal") else None)

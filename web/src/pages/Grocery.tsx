@@ -76,7 +76,7 @@ export default function Grocery() {
       {stock.isError && <p role="alert" className="text-danger">Couldn't put them in the fridge. Try again.</p>}
       {items.isError && <p className="text-red-700">Couldn't load the list: {String(items.error)}</p>}
       {items.isSuccess && list.length === 0 && (
-        <Empty emoji="🛒" title="Your list is empty" body="Plan some meals, then press “Make grocery list” on the planner."
+        <Empty emoji="🛒" title="Your list is empty" body="Plan some meals, then press “Make grocery list” on the planner. What's already in your fridge is left out."
           action={<Link to="/planner"><Button variant="soft">Open the plan</Button></Link>} />
       )}
 

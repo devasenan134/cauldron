@@ -54,6 +54,8 @@ export type RecipeDetail = Omit<RecipeSummary, 'kcal_per_serving'> & {
   used_in: { id: number; title: string }[]
   yield_grams: number | null
   can_edit: boolean
+  /** Yours, and its picture is still the video's cover: a photo of the food can replace it. */
+  video_cover: boolean
   slug: string
   source_url: string | null
   video_url: string | null
@@ -129,6 +131,8 @@ export type PlanEntry = {
   /** Logged: eaten, or eaten out (what was planned went to the fridge). */
   status: 'eaten' | 'out' | null
   out_kcal: number | null
+  /** What cooking it used from the fridge: "200 g Paneer". */
+  took: string[]
   /** What the log counts toward today's calories. */
   eaten_kcal: number | null
 }
@@ -169,6 +173,8 @@ export type InventoryItem = {
 export type CookIdea = {
   id: number; title: string; image_url: string | null; total_minutes: number | null
   have: string[]; missing: string[]; use_soon: string[]
+  /** Of have: what there isn't enough of. buy is the rest. */
+  short: { name: string; need: string; have: string; buy: string }[]
   /** Spices it takes that aren't in the fridge list: worth a look, not counted as missing. */
   cupboard: string[]
 }
@@ -358,6 +364,8 @@ export const api = {
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
     return res.json() as Promise<ImportJob>
   },
+  /** A photo of the food from the recipe's video instead of the video's cover; poll importJob. */
+  startFoodPhoto: (recipeId: number) => request<ImportJob>('POST', `/import/photo/${recipeId}`),
   importJob: (id: number) => request<ImportJob>('GET', `/import/${id}?_t=${Date.now()}`),
   appReleases: () => request<AppRelease[]>('GET', '/app/releases'),
   recipes: (p: { q?: string; cuisine?: string; category?: string } = {}) =>
@@ -412,8 +420,8 @@ export const api = {
   deleteEntry: (id: number) => request<{ ok: boolean }>('DELETE', `/plan/${id}`),
 
   grocery: () => request<GroceryItem[]>('GET', '/grocery'),
-  generateGrocery: (start: string, end: string, include_queue: boolean) =>
-    request<GroceryItem[]>('POST', '/grocery/generate', { start, end, include_queue }),
+  generateGrocery: (start: string, end: string, include_queue: boolean, use_fridge: boolean) =>
+    request<GroceryItem[]>('POST', '/grocery/generate', { start, end, include_queue, use_fridge, day: today() }),
   addGrocery: (item: { name: string; amount?: string; aisle?: string }) =>
     request<GroceryItem>('POST', '/grocery', item),
   updateGrocery: (id: number, patch: Partial<Pick<GroceryItem, 'name' | 'amount' | 'aisle' | 'checked'>>) =>

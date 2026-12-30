@@ -17,7 +17,7 @@ def _sqlite_pragmas(conn, _):
 
 
 def init_db() -> None:
-    from . import household_models, importer, mobile_auth, models, sync  # noqa: F401  (register tables)
+    from . import household_models, importer, mobile_auth, models, push, sync  # noqa: F401  (register tables)
     from .routes import inventory  # noqa: F401  (its table too)
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)

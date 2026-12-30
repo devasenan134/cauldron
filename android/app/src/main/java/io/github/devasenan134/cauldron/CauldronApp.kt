@@ -1,10 +1,13 @@
 package io.github.devasenan134.cauldron
 
 import android.app.Application
+import android.widget.Toast
 import io.github.devasenan134.cauldron.data.Api
 import io.github.devasenan134.cauldron.data.CloudSync
 import io.github.devasenan134.cauldron.data.GroceryRepo
 import io.github.devasenan134.cauldron.data.Kitchen
+import io.github.devasenan134.cauldron.data.Outbox
+import io.github.devasenan134.cauldron.data.SendWorker
 import io.github.devasenan134.cauldron.data.Store
 import io.github.devasenan134.cauldron.data.Session
 import io.github.devasenan134.cauldron.data.Updates
@@ -12,7 +15,13 @@ import io.github.devasenan134.cauldron.data.KitchenReminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CauldronApp : Application() {
     /**
@@ -40,6 +49,8 @@ class CauldronApp : Application() {
         private set
     lateinit var grocery: GroceryRepo
         private set
+    lateinit var outbox: Outbox
+        private set
     lateinit var updates: Updates
         private set
     lateinit var store: Store
@@ -62,17 +73,43 @@ class CauldronApp : Application() {
         api = Api(BuildConfig.API_URL, token = { session.token }, onSignedOut = { scope.launch { signOutLocally() } })
         grocery = GroceryRepo(api, filesDir)
         updates = Updates(this, api)
-        store = Store(api)
-        sync = CloudSync(api, store, grocery, session)
-        kitchen = Kitchen(api, grocery)
+        outbox = Outbox(scope, filesDir, api::send)
+        store = Store(api, outbox, filesDir)
+        sync = CloudSync(api, store, grocery, session, outbox)
+        kitchen = Kitchen(api, grocery, outbox, filesDir)
         publishShareShortcut()
         scope.launch {
+            withContext(Dispatchers.IO) { store.restore(); kitchen.restore() } // before the first screen
             session.load()
+            keepCopies()
             // Pick up a changed name or owner status; offline is fine, the saved copy stays.
             if (session.state.value is Session.State.SignedIn) {
                 runCatching { session.updateMe(api.me()) }
+                runCatching { outbox.flush() }
                 runCatching { grocery.sync() } // also sends changes made offline last time
                 updates.checkNowAndThen()
+            }
+        }
+    }
+
+    /** Saves what the screens show, and sees to it that changes made offline get sent. */
+    private fun keepCopies() {
+        fun copy(changes: Flow<Unit>, save: () -> Unit) = scope.launch {
+            changes.collectLatest {
+                delay(300) // several at once: save the last
+                if (session.state.value is Session.State.SignedIn) withContext(Dispatchers.IO) { runCatching(save) }
+            }
+        }
+        copy(store.changes) { store.save() }
+        copy(kitchen.changes) { kitchen.save() }
+        scope.launch {
+            combine(outbox.held, grocery.online, grocery.pending) { held, online, pending -> held || (!online && pending > 0) }
+                .distinctUntilChanged().collect { if (it) SendWorker.schedule(this@CauldronApp) }
+        }
+        scope.launch {
+            outbox.refused.collect {
+                Toast.makeText(this@CauldronApp, "Couldn't save $it", Toast.LENGTH_LONG).show()
+                store.refreshPlans(); kitchen.load()
             }
         }
     }
@@ -95,6 +132,7 @@ class CauldronApp : Application() {
     suspend fun signOutLocally() {
         KitchenReminders.setEnabled(this, false)
         grocery.clear()
+        outbox.clear()
         store.clear()
         kitchen.clear()
         sync.clear()

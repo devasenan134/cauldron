@@ -68,8 +68,13 @@
    "Fluff it up. Cool what you won't eat now on a tray, then refrigerate it in a covered box for up to 4 days."
   ],
   "photo_query": "steamed jasmine rice bowl",
-  "image": null,
-  "image_credit": null
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/77/Steamed_rice_in_bowl_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "image_credit": {
+   "author": "Anna Frodesiak",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Steamed_rice_in_bowl_01.jpg"
+  }
  },
  {
   "slug": "cooked-brown-rice",
@@ -216,8 +221,13 @@
    "Cool them in their liquid, then keep them in a box with a little of it. 5 days in the fridge, or freeze in portions."
   ],
   "photo_query": "cooked chickpeas bowl",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Boiled_sanag_alu27.11.13._%2874%29.JPG/960px-Boiled_sanag_alu27.11.13._%2874%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Bhaskaranaidu",
+   "license": "CC BY-SA 3.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Boiled_sanag_alu27.11.13._(74).JPG"
+  }
  },
  {
   "slug": "meal-prep-chicken-breast",
@@ -256,8 +266,13 @@
    "Rest for 5 minutes before slicing. Keep in the fridge for up to 4 days."
   ],
   "photo_query": "sliced baked chicken breast",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Gilled_chicken_breast_salad.jpg/960px-Gilled_chicken_breast_salad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Sarkar Sayantan",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Gilled_chicken_breast_salad.jpg"
+  }
  },
  {
   "slug": "onion-tomato-masala",
@@ -372,8 +387,13 @@
    "Keep it in the fridge for up to 2 weeks. The oil sets when cold: leave it out for 10 minutes and shake again."
   ],
   "photo_query": "lemon vinaigrette dressing jar",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Olive_Oil_And_Lemon_Vinaigrette_%28140492133%29.jpeg/960px-Olive_Oil_And_Lemon_Vinaigrette_%28140492133%29.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "J Doll",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Olive_Oil_And_Lemon_Vinaigrette_(140492133).jpeg"
+  }
  },
  {
   "slug": "sambar",
@@ -424,8 +444,13 @@
    "Finish with cilantro. It tastes even better the next day."
   ],
   "photo_query": "sambar South Indian",
-  "image": null,
-  "image_credit": null
+  "image": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Sambaar_kadamba.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "image_credit": {
+   "author": "Jayashree Govindarajan",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Sambaar_kadamba.jpg"
+  }
  },
  {
   "slug": "tomato-rasam",
@@ -470,8 +495,13 @@
    "Add the cilantro, cover and let it sit for 5 minutes before serving."
   ],
   "photo_query": "rasam South Indian soup",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Tomato_Rasam_-_Home_Made.JPG/960px-Tomato_Rasam_-_Home_Made.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Mailz2kumar",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Tomato_Rasam_-_Home_Made.JPG"
+  }
  },
  {
   "slug": "curd-rice",
@@ -515,8 +545,13 @@
    "Top with pomegranate. Serve cool, with pickle on the side. Add a splash of milk if it firms up in the fridge."
   ],
   "photo_query": "curd rice thayir sadam",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Curd_Rice.jpg/960px-Curd_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Sudharshan Shanmugasundaram",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Curd_Rice.jpg"
+  }
  },
  {
   "slug": "chettinad-chicken",
@@ -719,8 +754,13 @@
    "Turn off the heat, stir in the coconut and serve."
   ],
   "photo_query": "cabbage poriyal",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Cabbagethoran.JPG/960px-Cabbagethoran.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Nithyascorner",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Cabbagethoran.JPG"
+  }
  },
  {
   "slug": "beans-poriyal",
@@ -757,8 +797,13 @@
    "Turn off the heat and mix in the coconut."
   ],
   "photo_query": "beans poriyal",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Beans_poriyal.JPG/960px-Beans_poriyal.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Nithyasrm",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Beans_poriyal.JPG"
+  }
  },
  {
   "slug": "carrot-beetroot-poriyal",
@@ -844,8 +889,13 @@
    "Heat the oil, pop the mustard seeds, fry the urad dal until golden, add the curry leaves and pour it over the kootu."
   ],
   "photo_query": "kootu South Indian",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Cabbage_kootu.jpg/960px-Cabbage_kootu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Sanjay Acharya",
+   "license": "CC BY-SA 3.0",
+   "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Cabbage_kootu.jpg"
+  }
  },
  {
   "slug": "coconut-chutney",
@@ -923,8 +973,13 @@
    "Heat the rest of the oil, pop the mustard seeds, add the curry leaves and pour over the chutney."
   ],
   "photo_query": "tomato chutney Indian",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Tomato_r_chatney.jpg/960px-Tomato_r_chatney.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Atudu",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Tomato_r_chatney.jpg"
+  }
  },
  {
   "slug": "rava-upma",
@@ -1319,8 +1374,13 @@
    "Heat the ghee, pop the mustard seeds, add the cumin, chilies and asafetida and pour it over."
   ],
   "photo_query": "keerai kootu spinach dal",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Vallarai_keerai_kootu.JPG/960px-Vallarai_keerai_kootu.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Kalaiselvi Murugesan",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Vallarai_keerai_kootu.JPG"
+  }
  },
  {
   "slug": "chickpea-sundal",
@@ -1358,8 +1418,13 @@
    "Turn off the heat and mix in the coconut, lemon juice and cilantro."
   ],
   "photo_query": "chickpea sundal",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Kadle_Usli.jpg/960px-Kadle_Usli.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Sannidhishetty",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Kadle_Usli.jpg"
+  }
  },
  {
   "slug": "rava-kesari",
@@ -1435,8 +1500,13 @@
    "Leave for 10 minutes in the fridge for the flavours to come through, then serve cold."
   ],
   "photo_query": "neer mor buttermilk",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Masala_Buttermilk.JPG/960px-Masala_Buttermilk.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Amarnujju",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Masala_Buttermilk.JPG"
+  }
  },
  {
   "slug": "filter-coffee",
@@ -2206,8 +2276,13 @@
    "Serve warm, or chill it: it thickens as it cools. Top with pistachios."
   ],
   "photo_query": "rice kheer",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Kheer_or_rice_pudding.jpg/960px-Kheer_or_rice_pudding.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Swayampurna",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Kheer_or_rice_pudding.jpg"
+  }
  },
  {
   "slug": "mango-lassi",
@@ -2496,8 +2571,13 @@
    "Add the soy sauce around the edge of the pan, the white pepper and the eggs. Toss, then finish with sesame oil and scallion greens."
   ],
   "photo_query": "egg fried rice",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Egg_Fried_Rice.jpg/960px-Egg_Fried_Rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Gaurav Dhwaj Khadka",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Egg_Fried_Rice.jpg"
+  }
  },
  {
   "slug": "chicken-fried-rice",
@@ -2539,8 +2619,13 @@
    "Return the chicken and egg, add the oyster sauce and soy sauce, and toss until everything is hot and evenly coloured. Finish with sesame oil and scallions."
   ],
   "photo_query": "chicken fried rice",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Chicken_Fried_rice.jpg/960px-Chicken_Fried_rice.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Deepak Official Id",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Chicken_Fried_rice.jpg"
+  }
  },
  {
   "slug": "beef-broccoli",
@@ -2797,8 +2882,13 @@
    "Toss in the bean sprouts and scallions, then serve with peanuts, lime and cilantro."
   ],
   "photo_query": "pad thai",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Chicken_Pad_Thai_dish_served_at_Indooroopilly_Shopping_Centre%2C_Brisbane.jpg/960px-Chicken_Pad_Thai_dish_served_at_Indooroopilly_Shopping_Centre%2C_Brisbane.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Chris Olszewski",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Chicken_Pad_Thai_dish_served_at_Indooroopilly_Shopping_Centre,_Brisbane.jpg"
+  }
  },
  {
   "slug": "thai-green-curry",
@@ -2999,8 +3089,13 @@
    "Put rice in each bowl, arrange the vegetables and beef on top in sections, add an egg, sprinkle with sesame seeds, and serve with the sauce to mix in."
   ],
   "photo_query": "bibimbap",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Korean.food-Bibimbap-02.jpg/960px-Korean.food-Bibimbap-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "abex (a flickr user)",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Korean.food-Bibimbap-02.jpg"
+  }
  },
  {
   "slug": "kimchi-fried-rice",
@@ -3316,8 +3411,13 @@
    "Add the drained noodles and toss, loosening with a splash of noodle water. Top with scallion greens."
   ],
   "photo_query": "sesame noodles",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Hot_Dry_Noodles.jpg/960px-Hot_Dry_Noodles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "ZhengZhou",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Hot_Dry_Noodles.jpg"
+  }
  },
  {
   "slug": "tofu-stir-fry",
@@ -3454,8 +3554,13 @@
    "Fry the eggs. Serve the rice topped with an egg, with cucumber, tomato and scallions."
   ],
   "photo_query": "nasi goreng",
-  "image": null,
-  "image_credit": null
+  "image": "https://upload.wikimedia.org/wikipedia/commons/1/1e/Nasi_goreng_at_warung_garasi_ubud_bali.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "image_credit": {
+   "author": "Siliconprophet",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Nasi_goreng_at_warung_garasi_ubud_bali.jpg"
+  }
  },
  {
   "slug": "japanese-chicken-curry",
@@ -3810,8 +3915,13 @@
    "Bake for 25 minutes until bubbling and browned. Rest for 10 minutes before cutting."
   ],
   "photo_query": "baked ziti",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Baked_Ziti_%2813966884849%29.jpg/960px-Baked_Ziti_%2813966884849%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Prayitno / Thank you for (12 millions +) view from Los Angeles, USA",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Baked_Ziti_(13966884849).jpg"
+  }
  },
  {
   "slug": "caprese-salad",
@@ -3900,8 +4010,13 @@
    "Build the bowls: rice, beans, corn, chicken, salsa, avocado and a spoon of sour cream, with lime wedges."
   ],
   "photo_query": "burrito bowl",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Grilled_Chicken_Burrito_Bowl_%2828981790215%29.jpg/960px-Grilled_Chicken_Burrito_Bowl_%2828981790215%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Sharon Chen from Austin, United States",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Grilled_Chicken_Burrito_Bowl_(28981790215).jpg"
+  }
  },
  {
   "slug": "black-bean-tacos",
@@ -4216,8 +4331,13 @@
    "Toast the buns and build the burgers with tomato, lettuce, ketchup and mustard."
   ],
   "photo_query": "turkey burger",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Turkey_burger_with_baked_beans_and_potato_salad.jpg/960px-Turkey_burger_with_baked_beans_and_potato_salad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "TheCulinaryGeek from Chicago, USA",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Turkey_burger_with_baked_beans_and_potato_salad.jpg"
+  }
  },
  {
   "slug": "sheet-pan-chicken-vegetables",
@@ -4259,8 +4379,13 @@
    "Divide into boxes for the week, or serve straight from the tray."
   ],
   "photo_query": "roast chicken thighs vegetables tray",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Liat_Portal_for_Foodie_Disorder_-_Roasted_chicken_with_cauliflower_broccoli_potatoes_rice_and_salad.jpg/960px-Liat_Portal_for_Foodie_Disorder_-_Roasted_chicken_with_cauliflower_broccoli_potatoes_rice_and_salad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "HaJunkiyada",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Roasted_chicken_with_cauliflower_broccoli_potatoes_rice_and_salad.jpg"
+  }
  },
  {
   "slug": "mac-and-cheese",
@@ -4395,8 +4520,13 @@
    "Season with salt at the end (the ham is salty) and loosen with water if it's too thick."
   ],
   "photo_query": "soupe aux pois pea soup Quebec",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Yellow_Split_Pea_Soup.jpg/960px-Yellow_Split_Pea_Soup.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Qfamily",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Yellow_Split_Pea_Soup.jpg"
+  }
  },
  {
   "slug": "maple-salmon",
@@ -4522,8 +4652,13 @@
    "Taste for salt and lemon. Keeps 3 days in the fridge."
   ],
   "photo_query": "tuna salad",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Tuna_fish_sandwiches_for_the_National_School_Lunch_Program_%281%29.jpg/960px-Tuna_fish_sandwiches_for_the_National_School_Lunch_Program_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "U.S. Department of Agriculture",
+   "license": "Public domain",
+   "license_url": null,
+   "source_url": "https://commons.wikimedia.org/wiki/File:Tuna_fish_sandwiches_for_the_National_School_Lunch_Program_(1).jpg"
+  }
  },
  {
   "slug": "fluffy-pancakes",
@@ -4602,8 +4737,13 @@
    "Eat cold, or warm it for a minute in the microwave. Keeps 4 days in the fridge."
   ],
   "photo_query": "overnight oats jar",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Protein_overnight_oats.jpg/960px-Protein_overnight_oats.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Nervy8924",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Protein_overnight_oats.jpg"
+  }
  },
  {
   "slug": "masala-omelette",
@@ -4639,8 +4779,13 @@
    "Cook for 2 minutes until the base is golden, then flip (or fold) and cook for 30 seconds more."
   ],
   "photo_query": "masala omelette",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Masala_omelette_with_onion%2C_green_chilli_and_lemon_on_banana_leaf.jpg/960px-Masala_omelette_with_onion%2C_green_chilli_and_lemon_on_banana_leaf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Nsachar22",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Masala_omelette_with_onion,_green_chilli_and_lemon_on_banana_leaf.jpg"
+  }
  },
  {
   "slug": "egg-muffins",
@@ -4797,8 +4942,13 @@
    "Add a splash more milk if it's too thick."
   ],
   "photo_query": "banana peanut butter smoothie",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Banana_Smoothie.jpg/960px-Banana_Smoothie.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Ourlibrary",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Banana_Smoothie.jpg"
+  }
  },
  {
   "slug": "classic-oatmeal",
@@ -4875,8 +5025,13 @@
    "Spread it in a bowl, make a swirl with the back of a spoon, and fill it with olive oil and a pinch of paprika."
   ],
   "photo_query": "hummus",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Hummus_from_The_Nile.jpg/960px-Hummus_from_The_Nile.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Paul Goyette",
+   "license": "CC BY-SA 2.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Hummus_from_The_Nile.jpg"
+  }
  },
  {
   "slug": "baked-falafel",
@@ -5012,8 +5167,13 @@
    "Rest for 5 minutes, then slice thinly. Serve with pita, tahini sauce, pickles and salad."
   ],
   "photo_query": "chicken shawarma",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Chicken_Shawarma_Platter_-_Lavash_2025-02-10.jpg/960px-Chicken_Shawarma_Platter_-_Lavash_2025-02-10.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Andy Li",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Chicken_Shawarma_Platter_-_Lavash_2025-02-10.jpg"
+  }
  },
  {
   "slug": "tabbouleh",
@@ -5093,8 +5253,13 @@
    "Fluff it up, top with the crispy onions and serve with yogurt."
   ],
   "photo_query": "mujaddara",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Mujaddara.jpg/960px-Mujaddara.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Bazel",
+   "license": "CC BY-SA 3.0",
+   "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Mujaddara.jpg"
+  }
  },
  {
   "slug": "turkish-red-lentil-soup",
@@ -5181,8 +5346,13 @@
    "Spread in a bowl and top with olive oil, parsley and pomegranate."
   ],
   "photo_query": "baba ghanoush",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Baba_ghanoush_food.jpg/960px-Baba_ghanoush_food.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "CNEcija12345",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Baba_ghanoush_food.jpg"
+  }
  },
  {
   "slug": "chicken-souvlaki",
@@ -5314,8 +5484,13 @@
    "Rest for 5 minutes and serve with the pan juices and a salad."
   ],
   "photo_query": "Greek lemon chicken potatoes",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Roasted_chicken_and_potatoes.JPG/960px-Roasted_chicken_and_potatoes.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Biso",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Roasted_chicken_and_potatoes.JPG"
+  }
  },
  {
   "slug": "beef-kofta",
@@ -5493,8 +5668,13 @@
    "Top with the chicken, croutons and parmesan and drizzle with the rest of the dressing."
   ],
   "photo_query": "chicken Caesar salad",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Chicken_Caesar_Salad_at_French_Market_Restaurant.jpg/960px-Chicken_Caesar_Salad_at_French_Market_Restaurant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "pattyonflickr",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Chicken_Caesar_Salad_at_French_Market_Restaurant.jpg"
+  }
  },
  {
   "slug": "quinoa-chickpea-salad",
@@ -5605,8 +5785,13 @@
    "Roll into 16 balls. Keep in the fridge for a week."
   ],
   "photo_query": "energy balls dates",
-  "image": null,
-  "image_credit": null
+  "image": "https://upload.wikimedia.org/wikipedia/commons/3/38/Raw-energy-balls_%2849658797242%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "image_credit": {
+   "author": "Meg H",
+   "license": "CC BY 2.0",
+   "license_url": "https://creativecommons.org/licenses/by/2.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Raw-energy-balls_(49658797242).jpg"
+  }
  },
  {
   "slug": "masala-peanuts",
@@ -5772,8 +5957,13 @@
    "Spoon into glasses and top with mango."
   ],
   "photo_query": "chia pudding mango",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Chia_Pudding.jpg/960px-Chia_Pudding.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Gogerr",
+   "license": "CC BY-SA 4.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Chia_Pudding.jpg"
+  }
  },
  {
   "slug": "gajar-halwa",
@@ -5889,8 +6079,13 @@
    "Pour over ice with mint leaves."
   ],
   "photo_query": "nimbu pani lemonade",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Indian_Food_snacks_prasad-109.jpg/960px-Indian_Food_snacks_prasad-109.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Prasad SR",
+   "license": "CC BY-SA 3.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Indian_Food_snacks_prasad-109.jpg"
+  }
  },
  {
   "slug": "honey-iced-latte",
@@ -5918,8 +6113,13 @@
    "Fill a glass with ice, pour in the milk, then the coffee."
   ],
   "photo_query": "iced latte",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Iced_latte_-_Trading_Post_Coffee_Roasters_2024-06-21.jpg/960px-Iced_latte_-_Trading_Post_Coffee_Roasters_2024-06-21.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Andy Li",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Iced_latte_-_Trading_Post_Coffee_Roasters_2024-06-21.jpg"
+  }
  },
  {
   "slug": "golden-milk",
@@ -5951,7 +6151,12 @@
    "Stir in the honey off the heat."
   ],
   "photo_query": "golden milk turmeric",
-  "image": null,
-  "image_credit": null
+  "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Golden_turmeric_latte_-_Hello_My_Moon_2024-04-07.jpg/960px-Golden_turmeric_latte_-_Hello_My_Moon_2024-04-07.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "image_credit": {
+   "author": "Andy Li",
+   "license": "CC0",
+   "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Golden_turmeric_latte_-_Hello_My_Moon_2024-04-07.jpg"
+  }
  }
 ]

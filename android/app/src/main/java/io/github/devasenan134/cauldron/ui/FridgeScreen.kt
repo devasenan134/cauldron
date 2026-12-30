@@ -96,7 +96,7 @@ fun FridgeScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
     fun takeOut(p: PrepStock, grams: Double) {
         store.editPrepStock { l -> l.map { if (it.entryId == p.entryId) it.copy(gramsNow = (it.gramsNow - grams).coerceAtLeast(0.0), gramsLeft = (it.gramsLeft - grams).coerceAtLeast(0.0)) else it } }
         scope.launch {
-            try { app.api.updateEntry(p.entryId, buildJsonObject { put("discarded", p.discarded + grams) }) } catch (e: Exception) { snackbar.showSnackbar(e.friendly()) }
+            try { app.store.updateEntry(p.entryId, buildJsonObject { put("discarded", p.discarded + grams) }) } catch (e: Exception) { snackbar.showSnackbar(e.friendly()) }
             store.refreshPlans()
         }
     }
@@ -131,9 +131,8 @@ fun FridgeScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
                         items(cooked, key = { it.id }) { b ->
                             BatchCard(b, Modifier.animateItem(), open = { b.recipeId?.let(openRecipe) },
                                 onAte = {
-                                    store.editEntry(b.id) { it.copy(portionsLeft = (it.portionsLeft ?: 0.0) - 1) }
                                     act("Logged 1 portion for today") {
-                                        app.api.addEntry(buildJsonObject { put("day", today()); put("meal", mealNow()); put("leftover_of", b.id); put("servings", 1.0) })
+                                        app.store.addEntry(buildJsonObject { put("day", today()); put("meal", mealNow()); put("leftover_of", b.id); put("servings", 1.0) })
                                     }
                                 },
                                 onToss = { tossing = b })
@@ -183,7 +182,7 @@ fun FridgeScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
     if (addingPrep) AddPrepSheet(onDismiss = { addingPrep = false }) { recipeId, grams ->
         addingPrep = false
         act("Added to the fridge") {
-            app.api.addEntry(buildJsonObject { put("day", today()); put("recipe_id", recipeId); grams?.let { put("made_grams", it) } })
+            app.store.addEntry(buildJsonObject { put("day", today()); put("recipe_id", recipeId); grams?.let { put("made_grams", it) } })
         }
     }
 
@@ -197,7 +196,7 @@ fun FridgeScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
                     tossing = null
                     val gone = b.portionsLeft ?: 0.0
                     store.editEntry(b.id) { it.copy(portionsLeft = 0.0, discarded = it.discarded + gone) }
-                    act(null) { app.api.updateEntry(b.id, buildJsonObject { put("discarded", b.discarded + gone) }) }
+                    act(null) { app.store.updateEntry(b.id, buildJsonObject { put("discarded", b.discarded + gone) }) }
                 }) { Text("Toss", color = C.danger, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { tossing = null }) { Text("Keep") } },

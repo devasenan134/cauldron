@@ -124,6 +124,13 @@ It uses `gemini-helium`, and `gemini-4-hydrogen` then `gemini-3.5-flash-lite` wh
 is used up. To choose others, set `CAULDRON_GEMINI_MODEL` and `CAULDRON_GEMINI_FALLBACK` (commas
 between several). `gemini-4-neon` and `gemini-4-carbon` need a paid key.
 
+A video's recipe gets a photo of the finished dish, cut from the video. To replace the video covers of
+recipes imported before that, a few at a time (each one counts toward the Gemini quota):
+
+```sh
+docker compose exec cauldron uv run --no-sync python scripts/food_photos.py --write --limit 10
+```
+
 Instagram often asks for a login before it shows a Reel. If Reels fail, export your
 instagram.com cookies in Netscape format (a "cookies.txt" browser extension does this) to
 `data/cookies.txt`.
@@ -211,6 +218,17 @@ installs both.
    page then offers it for download, and installed apps update themselves from there when
    you add a newer version.
 
+## Notifications in the browser
+
+Nothing to set up: people turn them on in **Settings**, and once a day the server wakes their browser
+through its push service (Google, Mozilla, Apple or Microsoft). The push is empty; the browser then asks
+your server what to show. The site has to be on HTTPS.
+
+The server makes its own key for this, `data/push-key.pem`, the first time. Keep it private and back it
+up: with a new key, each browser gets notifications again only after it next opens the site. If you run
+your own copy, set `CAULDRON_PUSH_CONTACT` in `.env` to a `https://` or `mailto:` address where the push
+services can reach you.
+
 ## Backups
 
 Everything lives in `data/`: `cauldron.db` (all recipes, plans and accounts) and
@@ -220,14 +238,35 @@ Everything lives in `data/`: `cauldron.db` (all recipes, plans and accounts) and
 docker compose exec cauldron python -c "import sqlite3; sqlite3.connect('/data/cauldron.db').backup(sqlite3.connect('/data/backup.db'))"
 ```
 
-Then copy `data/backup.db` and `data/images/` somewhere safe.
+Then copy `data/backup.db`, `data/images/` and `data/push-key.pem` somewhere safe.
 
 ## Updating
 
 ```sh
-git pull
-docker compose up -d --build
+scripts/update-server.sh
 ```
+
+This brings the server to the newest [release](https://github.com/devasenan134/cauldron/releases), if there's a
+newer one. The old version keeps running while the new one builds. Then it backs up the database to
+`data/before-<version>.db` (the last three are kept) and switches. If the new version doesn't start, it goes
+back to the old one. It works in a git checkout and in a plain copy of the files, and never replaces
+`data/`, `.env` or `docker-compose.override.yml`. It needs `curl`, `python3` and `flock`, and an
+account that may use Docker and write to this folder.
+
+To update by itself every night, add a line with `crontab -e`:
+
+```
+30 4 * * * /path/to/cauldron/scripts/update-server.sh >> /path/to/cauldron/data/update.log 2>&1
+```
+
+Whoever can publish a release in the repository then decides what runs on your server. A release that
+didn't work isn't tried again until you run the script with `--force`; `.update/failed.log` says what went wrong.
+
+On the server the released Android app is built for, put `CAULDRON_UPDATE_APK=1` before the script in
+that line: it then also puts the app in `data/apk/`, where installed apps look for updates. Leave it out if you
+build the app yourself.
+
+To update to the latest code by hand instead: `git pull`, then `docker compose up -d --build`.
 
 The database updates itself when the server starts, and new starter recipes are added. To
 rewrite the starter recipes from the file (after an update that changed them):

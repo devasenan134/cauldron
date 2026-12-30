@@ -9,10 +9,10 @@ from fastapi.staticfiles import StaticFiles
 
 from sqlmodel import Session
 
-from . import starter
+from . import push as web_push, starter
 from .db import engine, init_db
 from .deps import current_user
-from .routes import app_updates, auth, catalog, feedback, foods, grocery, household, images, imports, inventory, libraries, mobile_auth, planner, recipes, shopping, sync
+from .routes import app_updates, auth, catalog, feedback, foods, grocery, household, images, imports, inventory, libraries, mobile_auth, planner, push, recipes, shopping, sync
 from .users import claim_placeholder
 
 # Built website (web/dist); served at / when present.
@@ -28,6 +28,7 @@ async def lifespan(_: FastAPI):
         claim_placeholder(session)
         starter.seed(session)  # adds the starter recipes that are missing
     threading.Thread(target=_starter_photos, daemon=True).start()
+    threading.Thread(target=web_push.run_forever, daemon=True).start()
     yield
 
 
@@ -43,7 +44,7 @@ app.include_router(mobile_auth.router, prefix="/api")
 app.include_router(images.public_router, prefix="/api")
 app.include_router(images.upload_router, prefix="/api")
 # Everything else needs a signed-in user.
-for module in (recipes, foods, planner, grocery, app_updates, catalog, imports, feedback, libraries, inventory, household, sync, shopping):
+for module in (recipes, foods, planner, grocery, app_updates, catalog, imports, feedback, libraries, inventory, household, sync, shopping, push):
     app.include_router(module.router, prefix="/api", dependencies=[Depends(current_user)])
 
 

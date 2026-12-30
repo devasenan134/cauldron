@@ -20,6 +20,7 @@ class InventoryItem(SQLModel, table=True):
     stocked_on: date = Field(default_factory=date.today)
     expires_on: date | None = None
     reorder_at: float = 0
+    once: str | None = Field(default=None, index=True)  # the app's name for this add, as for a plan entry
 
 
 class InventoryIn(SQLModel):
@@ -29,6 +30,7 @@ class InventoryIn(SQLModel):
     stocked_on: date = Field(default_factory=date.today)
     expires_on: date | None = None
     reorder_at: float = Field(default=0, ge=0)
+    once: str | None = Field(default=None, max_length=64)
 
 
 def items_for(session: Session, user: User) -> list[InventoryItem]:
@@ -57,6 +59,10 @@ def list_inventory(session: Session = Depends(get_session), user: User = Depends
 @router.post("", response_model=InventoryItem)
 def add_inventory(body: InventoryIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
     check(body)
+    if body.once:
+        there = session.exec(select(InventoryItem).where(InventoryItem.owner_id == user.id, InventoryItem.once == body.once)).first()
+        if there:
+            return there
     item = InventoryItem(owner_id=user.id, **body.model_dump())
     item.name = item.name.strip()
     session.add(item)
@@ -69,7 +75,7 @@ def add_inventory(body: InventoryIn, session: Session = Depends(get_session), us
 def update_inventory(item_id: int, body: InventoryIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
     check(body)
     item = item_for(session, user, item_id)
-    for key, value in body.model_dump().items():
+    for key, value in body.model_dump(exclude={"once"}).items():
         setattr(item, key, value)
     item.name = item.name.strip()
     session.add(item)

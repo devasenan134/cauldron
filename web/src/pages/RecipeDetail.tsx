@@ -63,6 +63,7 @@ export default function RecipeDetail() {
               : <div className="grid aspect-[4/3] w-full place-items-center bg-ember-soft text-7xl">🍳</div>}
           </div>
           {r.image_url && r.image_credit && <PhotoCredit credit={r.image_credit} />}
+          {r.video_cover && <FoodPhoto id={r.id} />}
         </div>
         <div>
           <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{r.title}</h1>
@@ -515,6 +516,37 @@ function PhotoCredit({ credit }: { credit: NonNullable<Recipe['image_credit']> }
       {', '}
       {credit.license_url ? <a href={credit.license_url} target="_blank" rel="noreferrer" className={link}>{credit.license}</a> : credit.license}
     </p>
+  )
+}
+
+/** Swap the video's cover for a photo of the finished dish, taken from the video. */
+function FoodPhoto({ id }: { id: number }) {
+  const qc = useQueryClient()
+  const [doing, setDoing] = useState('')
+  const photo = useMutation({
+    mutationFn: async () => {
+      let job = await api.startFoodPhoto(id)
+      for (let fails = 0; job.status !== 'done' && job.status !== 'failed';) {
+        setDoing(job.message)
+        await new Promise((r) => setTimeout(r, 1500))
+        // A dropped connection or two is no reason to give up.
+        try { job = await api.importJob(job.id); fails = 0 } catch (e) { if (++fails >= 4) throw e }
+      }
+      if (job.status === 'failed') throw new Error(job.message)
+    },
+    onSuccess: () => { for (const key of ['recipe', 'recipes', 'catalog', 'plan', 'cook-ideas']) void qc.invalidateQueries({ queryKey: [key] }) },
+    onSettled: () => setDoing(''),
+  })
+  return (
+    <div className="mt-3 px-1">
+      <Button variant="ghost" disabled={photo.isPending} onClick={() => photo.mutate()}>
+        {photo.isPending ? `${doing || 'Starting'}…` : '📷 Use a photo of the food'}
+      </Button>
+      <p role="status" className={`mt-1 px-2 text-xs ${photo.isError ? 'text-danger' : 'text-stone-500'}`}>
+        {photo.isError ? photo.error.message.match(/"detail":\s*"([^"]*)"/)?.[1] ?? photo.error.message
+          : photo.isPending ? 'This takes about a minute. It keeps going if you leave.' : 'This is the video’s cover. Cauldron can find the finished dish in the video instead.'}
+      </p>
+    </div>
   )
 }
 

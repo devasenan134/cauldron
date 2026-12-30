@@ -12,7 +12,8 @@ your own.
 ## What it does
 
 - **Recipes**: write your own, or import them from a YouTube video, an Instagram Reel,
-  a recipe web page, a PDF or a photo (Gemini reads it and writes the recipe).
+  a recipe web page, a PDF or a photo (Gemini reads it and writes the recipe). A video's recipe gets
+  a photo of the finished dish from the video, not its cover.
 - **Calories and macros** for every ingredient, dish and portion, from USDA FoodData
   Central. Fix any weight or food by hand, or add your own foods.
 - **Planner**: drag recipes onto days and meals; the grocery list builds itself, sorted
@@ -21,18 +22,20 @@ your own.
   count down as you eat them; prepped ingredients (rice, sauces) are tracked by weight.
 - **Fridge and grocery**: side by side, and items move both ways. Add what you have by typing
   "Milk 1 L" or saying it, with use-by dates and a level to buy more at. Bought groceries go into
-  the fridge in one tap. Save lists you buy often as templates.
+  the fridge in one tap. Logging a meal as eaten takes its ingredients out of the fridge (undo puts them
+  back), and the grocery list leaves out what you already have. Save lists you buy often as templates.
 - **What you can cook**: recipes ranked by what's in your fridge and what expires soon, with the
-  missing ingredients one tap from the grocery list. It matches ingredients by name, not amount.
+  missing ingredients one tap from the grocery list. It checks amounts too, when they can be compared.
 - **Shopping alerts**: what the meals of the next three days need that you don't have. Turn on
   notifications in Settings for a daily reminder of what to buy and what to use up. Android checks
-  in the background; the website notifies while it's open.
+  in the background, and the website reaches you even when it's closed.
 - **Cooking mode**: one step at a time, hands-free with "next step" and "previous step". The website
   can read steps aloud.
 - **Shared household**: invite your partner to share groceries, fridge items, meals and the
   recipes you choose. You see who added or changed what.
-- **Cloud sync**: a change on one device shows on your others within about 10 seconds. Grocery
-  changes made offline on Android are sent when you're back online.
+- **Cloud sync**: a change on one device shows on your others within about 10 seconds. The Android
+  app also opens without a connection: change your plan, fridge, groceries and favorites, and it all
+  syncs when you're back online.
 - **Meal log**: mark meals eaten or eaten out, and see calories against your daily goal.
 - **Starter recipes**: about 130 home recipes to begin with, written for Cauldron: South and
   North Indian, East and Southeast Asian, Italian, Mexican, North American, Middle Eastern and

@@ -160,24 +160,24 @@ fun PlannerScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
         NoteDialog(t.entry?.title ?: "", isNew = t.entry == null, onDismiss = { noting = null }, onDelete = t.entry?.let { e -> { noting = null; actions.remove(e) } }) { text ->
             noting = null
             val e = t.entry
-            if (e == null) act { app.api.addEntry(buildJsonObject { put("day", t.day?.let { JsonPrimitive(it) } ?: JsonNull); put("meal", t.meal); put("title", text) }) }
+            if (e == null) act { app.store.addEntry(buildJsonObject { put("day", t.day?.let { JsonPrimitive(it) } ?: JsonNull); put("meal", t.meal); put("title", text) }) }
             else {
                 app.store.editEntry(e.id) { it.copy(title = text) }
-                act { app.api.updateEntry(e.id, buildJsonObject { put("title", text) }) }
+                act { app.store.updateEntry(e.id, buildJsonObject { put("title", text) }) }
             }
         }
     }
     log.Dialogs()
     if (addingOpen) AddSheet(adding, addingMeal, onDismiss = { addingOpen = false }) { body ->
         addingOpen = false
-        act { app.api.addEntry(body) }
+        act { app.store.addEntry(body) }
     }
     moving?.let { entry ->
         MoveSheet(entry, week, onDismiss = { moving = null }) { day, meal ->
             moving = null
             // Show it in its new place right away.
             store.editPlan(week) { it.moveEntry(entry.id, day, meal) }
-            act { app.api.updateEntry(entry.id, buildJsonObject { put("day", day?.let { JsonPrimitive(it) } ?: JsonNull); put("meal", meal) }) }
+            act { app.store.updateEntry(entry.id, buildJsonObject { put("day", day?.let { JsonPrimitive(it) } ?: JsonNull); put("meal", meal) }) }
         }
     }
     portioning?.let { entry ->
@@ -186,11 +186,12 @@ fun PlannerScreen(openRecipe: (Int) -> Unit, openGrocery: () -> Unit) {
             actions.setPortions(entry, eat, cook)
         }
     }
-    if (groceryDialog) GroceryDialog(week, onDismiss = { groceryDialog = false }) { includeQueue ->
+    if (groceryDialog) GroceryDialog(week, onDismiss = { groceryDialog = false }) { includeQueue, useFridge ->
         groceryDialog = false
         scope.launch {
             try {
-                app.grocery.replace(app.api.generateGrocery(week, addDays(week, 6), includeQueue))
+                app.outbox.flush() // the list is made from the plan on the server
+                app.grocery.replace(app.api.generateGrocery(week, addDays(week, 6), includeQueue, useFridge))
                 openGrocery()
             } catch (e: Exception) { snackbar.showSnackbar(e.friendly()) }
         }
@@ -215,7 +216,7 @@ private class PlanActions(
     val onMove: (PlanEntry) -> Unit, val onPortions: (PlanEntry) -> Unit, val openRecipe: (Int) -> Unit, val onEditNote: (PlanEntry) -> Unit,
     val log: MealLog,
 ) {
-    private fun send(e: PlanEntry, body: JsonObject) = act { app.api.updateEntry(e.id, body) }
+    private fun send(e: PlanEntry, body: JsonObject) = act { app.store.updateEntry(e.id, body) }
 
     fun setServings(e: PlanEntry, s: Double) {
         val delta = s - e.servings
@@ -256,11 +257,21 @@ private class PlanActions(
         send(e, buildJsonObject { put("made_grams", g) })
     }
 
-    fun reorder(e: PlanEntry, position: Int) = send(e, buildJsonObject { put("day", e.day?.let { JsonPrimitive(it) } ?: JsonNull); put("position", position) })
+    fun reorder(e: PlanEntry, position: Int) {
+        app.store.editPlan(week) { p ->
+            p.mapEntries { l ->
+                // A day's list holds its three meals: the place counts within the meal.
+                val rest = l.filter { it.id != e.id }
+                val after = rest.filter { it.day == null || it.meal == e.meal }.getOrNull(position)
+                if (rest.size == l.size) l else (if (after == null) rest.size else rest.indexOf(after)).let { i -> rest.take(i) + e + rest.drop(i) }
+            }
+        }
+        send(e, buildJsonObject { put("day", e.day?.let { JsonPrimitive(it) } ?: JsonNull); put("position", position) })
+    }
 
     fun remove(e: PlanEntry) {
         app.store.editPlan(week) { p -> p.mapEntries { l -> l.filter { it.id != e.id && it.leftoverOf != e.id } } }
-        act { app.api.deleteEntry(e.id) }
+        act { app.store.deleteEntry(e.id) }
     }
 }
 
@@ -662,7 +673,7 @@ private fun AddSheet(day: String?, initialMeal: String, onDismiss: () -> Unit, o
     var q by remember { mutableStateOf("") }
     var recipes by remember { mutableStateOf<List<RecipeSummary>?>(null) }
     val batches by app.store.batches.collectAsState()
-    LaunchedEffect(q) { delay(250); recipes = runCatching { app.api.recipes(q.trim()) }.getOrNull() }
+    LaunchedEffect(q) { delay(250); recipes = runCatching { app.api.recipes(q.trim()) }.getOrElse { app.store.search(q) } }
     LaunchedEffect(Unit) { runCatching { app.store.loadBatches() } }
     val dayJson = day?.let { JsonPrimitive(it) } ?: JsonNull
     var meal by remember { mutableStateOf(initialMeal) }
@@ -768,21 +779,26 @@ private fun PortionsSheet(entry: PlanEntry, onDismiss: () -> Unit, onSave: (eat:
 }
 
 @Composable
-private fun GroceryDialog(week: String, onDismiss: () -> Unit, onMake: (Boolean) -> Unit) {
+private fun GroceryDialog(week: String, onDismiss: () -> Unit, onMake: (includeQueue: Boolean, useFridge: Boolean) -> Unit) {
     var includeQueue by remember { mutableStateOf(false) }
+    var useFridge by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Make grocery list") },
         text = {
             Column {
                 Text("Build the list from this week's meals (${monthDay(week)} – ${monthDay(addDays(week, 6))}). Items you added by hand stay.")
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp).clickable { includeQueue = !includeQueue }) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp).clickable { useFridge = !useFridge }) {
+                    Checkbox(useFridge, { useFridge = it }, colors = CheckboxDefaults.colors(checkedColor = C.go))
+                    Text("Skip what's in the fridge")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { includeQueue = !includeQueue }) {
                     Checkbox(includeQueue, { includeQueue = it }, colors = CheckboxDefaults.colors(checkedColor = C.go))
                     Text("Include the queue")
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onMake(includeQueue) }) { Text("Make list", color = C.goText, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton(onClick = { onMake(includeQueue, useFridge) }) { Text("Make list", color = C.goText, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

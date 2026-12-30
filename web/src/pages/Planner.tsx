@@ -68,6 +68,7 @@ export default function Planner() {
   const plan = useQuery({ queryKey: planKey, queryFn: () => api.plan(start) })
   const [dragging, setDragging] = useState<Drag | null>(null)
   const [includeQueue, setIncludeQueue] = useState(false)
+  const [useFridge, setUseFridge] = useState(true)
   // Week: all seven days side by side. Day: one day, big (like the app's two views). Phones start on Day.
   const [view, setView] = useState<'week' | 'day'>(() => (phoneWidth() ? 'day' : 'week'))
   const [picked, setPicked] = useState<string | null>(null)
@@ -88,7 +89,7 @@ export default function Planner() {
     onSettled: refresh,
   })
   const grocery = useMutation({
-    mutationFn: () => api.generateGrocery(start, addDays(start, 6), includeQueue),
+    mutationFn: () => api.generateGrocery(start, addDays(start, 6), includeQueue, useFridge),
     onSuccess: (items) => {
       qc.setQueryData(['grocery'], items)
       navigate('/grocery')
@@ -183,7 +184,11 @@ export default function Planner() {
                 className={`press rounded-full px-4 py-1.5 text-sm capitalize ${view === v ? 'bg-paper font-bold shadow-sm' : 'font-medium text-stone-500'}`}>{v}</button>
             ))}
           </div>
-          <div className="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:ml-auto sm:w-auto">
+            <label className="flex items-center gap-2 text-sm text-stone-600" title="What's in your fridge isn't put on the list again">
+              <input type="checkbox" className="h-4 w-4 accent-ember-bright" checked={useFridge} onChange={(e) => setUseFridge(e.target.checked)} />
+              skip what's in the fridge
+            </label>
             <label className="flex items-center gap-2 text-sm text-stone-600">
               <input type="checkbox" className="h-4 w-4 accent-ember-bright" checked={includeQueue} onChange={(e) => setIncludeQueue(e.target.checked)} />
               include queue

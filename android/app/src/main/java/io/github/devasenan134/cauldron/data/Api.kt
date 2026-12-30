@@ -185,6 +185,8 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
             json.decodeFromString(text)
         }
     }
+    /** A photo of the food from the recipe's video instead of the video's cover; poll importJob. */
+    suspend fun startFoodPhoto(recipeId: Int): ImportJob = post("/import/photo/$recipeId", JsonObject(emptyMap()))
     suspend fun importJob(id: Int): ImportJob = get("/import/$id")
 
     // --- grocery templates
@@ -210,9 +212,10 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
 
     // --- grocery
     suspend fun grocery(): List<GroceryItem> = get("/grocery")
-    suspend fun generateGrocery(start: String, end: String, includeQueue: Boolean): List<GroceryItem> =
+    suspend fun generateGrocery(start: String, end: String, includeQueue: Boolean, useFridge: Boolean): List<GroceryItem> =
         post("/grocery/generate", buildJsonObject {
             put("start", start); put("end", end); put("include_queue", includeQueue)
+            put("use_fridge", useFridge); put("day", LocalDate.now().toString())
         })
     suspend fun addGrocery(name: String, amount: String): GroceryItem =
         post("/grocery", buildJsonObject { put("name", name); put("amount", amount) })
@@ -250,6 +253,9 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
             }
         }
     }
+
+    /** A change from the [Outbox]. */
+    suspend fun send(op: Outbox.Op): String = call(op.method, op.path, op.body ?: if (op.method == "DELETE") null else JsonObject(emptyMap()), emptyArray())
 
     // --- plumbing
 
