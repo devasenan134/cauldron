@@ -17,6 +17,7 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 | Spoken ingredient entry | Web and Android support speech input for fridge inventory names. Users review and save the recognized name. |
 | Git release update prompts | Android checks the GitHub releases API and links to release notes. Web and iOS update prompts are not included here. |
 | Food age, expiry reminders and recipe prioritization | "What you can cook" ranks recipes by what is in the fridge and what expires soon. It matches ingredients by name, not amount. Fridge amounts do not go down when a meal is cooked, and "Make grocery list" does not subtract what is in the fridge. |
+| Automatic server updates | `scripts/update-server.sh` brings a server to the newest GitHub release: build, back up, switch, and go back if it doesn't start. Meant for cron (see SELF_HOSTING.md). Tested with a pretend GitHub and Docker (`scripts/test-update-server.sh`), not yet on a live server. |
 
 ## Checks
 

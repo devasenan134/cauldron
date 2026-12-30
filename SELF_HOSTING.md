@@ -225,9 +225,30 @@ Then copy `data/backup.db` and `data/images/` somewhere safe.
 ## Updating
 
 ```sh
-git pull
-docker compose up -d --build
+scripts/update-server.sh
 ```
+
+This brings the server to the newest [release](https://github.com/devasenan134/cauldron/releases), if there's a
+newer one. The old version keeps running while the new one builds. Then it backs up the database to
+`data/before-<version>.db` (the last three are kept) and switches. If the new version doesn't start, it goes
+back to the old one. It works in a git checkout and in a plain copy of the files, and never replaces
+`data/`, `.env` or `docker-compose.override.yml`. It needs `curl`, `python3` and `flock`, and an
+account that may use Docker and write to this folder.
+
+To update by itself every night, add a line with `crontab -e`:
+
+```
+30 4 * * * /path/to/cauldron/scripts/update-server.sh >> /path/to/cauldron/data/update.log 2>&1
+```
+
+Whoever can publish a release in the repository then decides what runs on your server. A release that
+didn't work isn't tried again until you run the script with `--force`; `.update/failed.log` says what went wrong.
+
+On the server the released Android app is built for, put `CAULDRON_UPDATE_APK=1` before the script in
+that line: it then also puts the app in `data/apk/`, where installed apps look for updates. Leave it out if you
+build the app yourself.
+
+To update to the latest code by hand instead: `git pull`, then `docker compose up -d --build`.
 
 The database updates itself when the server starts, and new starter recipes are added. To
 rewrite the starter recipes from the file (after an update that changed them):
