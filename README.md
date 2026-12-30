@@ -21,9 +21,10 @@ your own.
   count down as you eat them; prepped ingredients (rice, sauces) are tracked by weight.
 - **Fridge and grocery**: side by side, and items move both ways. Add what you have by typing
   "Milk 1 L" or saying it, with use-by dates and a level to buy more at. Bought groceries go into
-  the fridge in one tap. Save lists you buy often as templates.
+  the fridge in one tap. Logging a meal as eaten takes its ingredients out of the fridge (undo puts them
+  back), and the grocery list leaves out what you already have. Save lists you buy often as templates.
 - **What you can cook**: recipes ranked by what's in your fridge and what expires soon, with the
-  missing ingredients one tap from the grocery list. It matches ingredients by name, not amount.
+  missing ingredients one tap from the grocery list. It checks amounts too, when they can be compared.
 - **Shopping alerts**: what the meals of the next three days need that you don't have. Turn on
   notifications in Settings for a daily reminder of what to buy and what to use up. Android checks
   in the background; the website notifies while it's open.

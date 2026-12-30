@@ -16,7 +16,7 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 | Step-by-step cooking | Web and Android have cooking step views. Web supports keyboard and read-aloud controls. Android has voice controls. Device testing remains. |
 | Spoken ingredient entry | Web and Android support speech input for fridge inventory names. Users review and save the recognized name. |
 | Git release update prompts | Android checks the GitHub releases API and links to release notes. Web and iOS update prompts are not included here. |
-| Food age, expiry reminders and recipe prioritization | "What you can cook" ranks recipes by what is in the fridge and what expires soon. It matches ingredients by name, not amount. Fridge amounts do not go down when a meal is cooked, and "Make grocery list" does not subtract what is in the fridge. |
+| Food age, expiry reminders and recipe prioritization | "What you can cook" ranks recipes by what is in the fridge and what expires soon. It compares amounts in the same unit, or by weight. Logging a planned meal takes its ingredients out of your own fridge items, and undoing the log puts them back. "Make grocery list" subtracts what is in the fridge, after what earlier meals will use. Items whose amounts cannot be compared are left alone and stay on the list. Shared household fridge items have no amounts, so they are not reduced. Making a prep by itself does not reduce the fridge. |
 
 ## Checks
 

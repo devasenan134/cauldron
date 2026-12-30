@@ -21,9 +21,16 @@ data class InventoryItem(
 data class CookIdea(
     val id: Int, val title: String, val imageUrl: String? = null, val totalMinutes: Int? = null,
     val have: List<String> = emptyList(), val missing: List<String> = emptyList(),
+    /** Of [have]: what there isn't enough of. */ val short: List<NotEnough> = emptyList(),
     /** Spices it takes that aren't in the fridge list: worth a look, not counted as missing. */ val cupboard: List<String> = emptyList(),
     /** Of [have]: what expires within three days. */ val useSoon: List<String> = emptyList(),
-)
+) {
+    val ready get() = missing.isEmpty() && short.isEmpty()
+}
+
+/** Some of it is in, but less than the recipe takes; [buy] is the rest. */
+@Serializable
+data class NotEnough(val name: String, val need: String = "", val have: String = "", val buy: String = "")
 
 @Serializable
 data class Need(val name: String, val amount: String = "", val inFridge: String = "", val meals: List<String> = emptyList(), val onList: Boolean = false)
@@ -385,6 +392,8 @@ data class PlanEntry(
     val outKcal: Double? = null,
     /** what the log counts toward the day's calories */
     val eatenKcal: Double? = null,
+    /** what cooking it used from the fridge ("200 g Paneer") */
+    val took: List<String> = emptyList(),
 ) {
     val isOut get() = status == "out"
     val isBatch get() = cookPortions != null && !isOut
