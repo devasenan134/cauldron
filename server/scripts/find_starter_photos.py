@@ -18,6 +18,7 @@ import html
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 import httpx
@@ -49,13 +50,31 @@ def words(s: str) -> set[str]:
     return {w for w in re.findall(r"[a-z]+", s.lower()) if len(w) > 2 and w not in STOP}
 
 
+def ask(http: httpx.Client, params: dict) -> dict:
+    """Commons' answer. When its search is too busy it says so in a 200 reply, which must not be
+    mistaken for "nothing found": wait and ask again."""
+    for wait in (3, 6, 12, 20, None):
+        r = http.get(API, params=params)
+        busy = r.status_code == 429
+        if not busy:
+            r.raise_for_status()
+            error = r.json().get("error")
+            if not error:
+                return r.json()
+            busy = "too-busy" in error.get("code", "")
+            if not busy:
+                raise RuntimeError(f"Wikimedia Commons: {error.get('info')}")
+        if wait:
+            time.sleep(wait)
+    raise RuntimeError("Wikimedia Commons is too busy right now; run this again later")
+
+
 def candidates(http: httpx.Client, query: str) -> list[dict]:
-    r = http.get(API, params={
+    found = ask(http, {
         "action": "query", "format": "json", "generator": "search", "gsrsearch": f"{query} filetype:bitmap",
         "gsrnamespace": 6, "gsrlimit": 15, "prop": "imageinfo", "iiprop": "url|extmetadata|mime|size", "iiurlwidth": 800,
     })
-    r.raise_for_status()
-    pages = sorted((r.json().get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
+    pages = sorted((found.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
     out = []
     for p in pages:
         info = (p.get("imageinfo") or [{}])[0]
@@ -113,7 +132,7 @@ def main() -> None:
     parser.add_argument("--write", action="store_true", help="save the picks to recipes.json")
     args = parser.parse_args()
 
-    recipes = json.loads(FILE.read_text())
+    recipes = json.loads(FILE.read_text(encoding="utf-8"))
     rows = []
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=30) as http:
         for recipe in recipes:
@@ -129,10 +148,10 @@ def main() -> None:
                 recipe["image"], recipe["image_credit"] = chosen["url"], chosen["credit"]
     sheet = DB_PATH.parent / "starter-photos.html"
     sheet.parent.mkdir(parents=True, exist_ok=True)
-    sheet.write_text(contact_sheet(rows))
+    sheet.write_text(contact_sheet(rows), encoding="utf-8")
     print(f"\ncontact sheet: {sheet}")
     if args.write:
-        FILE.write_text(json.dumps(recipes, ensure_ascii=False, indent=1) + "\n")
+        FILE.write_text(json.dumps(recipes, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
         print(f"saved {FILE}; now run scripts/seed_starter.py --refresh")
 
 
