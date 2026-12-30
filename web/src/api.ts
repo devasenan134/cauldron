@@ -54,6 +54,8 @@ export type RecipeDetail = Omit<RecipeSummary, 'kcal_per_serving'> & {
   used_in: { id: number; title: string }[]
   yield_grams: number | null
   can_edit: boolean
+  /** Yours, and its picture is still the video's cover: a photo of the food can replace it. */
+  video_cover: boolean
   slug: string
   source_url: string | null
   video_url: string | null
@@ -358,6 +360,8 @@ export const api = {
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`)
     return res.json() as Promise<ImportJob>
   },
+  /** A photo of the food from the recipe's video instead of the video's cover; poll importJob. */
+  startFoodPhoto: (recipeId: number) => request<ImportJob>('POST', `/import/photo/${recipeId}`),
   importJob: (id: number) => request<ImportJob>('GET', `/import/${id}?_t=${Date.now()}`),
   appReleases: () => request<AppRelease[]>('GET', '/app/releases'),
   recipes: (p: { q?: string; cuisine?: string; category?: string } = {}) =>

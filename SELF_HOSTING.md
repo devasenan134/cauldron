@@ -124,6 +124,13 @@ It uses `gemini-helium`, and `gemini-4-hydrogen` then `gemini-3.5-flash-lite` wh
 is used up. To choose others, set `CAULDRON_GEMINI_MODEL` and `CAULDRON_GEMINI_FALLBACK` (commas
 between several). `gemini-4-neon` and `gemini-4-carbon` need a paid key.
 
+A video's recipe gets a photo of the finished dish, cut from the video. To replace the video covers of
+recipes imported before that, a few at a time (each one counts toward the Gemini quota):
+
+```sh
+docker compose exec cauldron uv run --no-sync python scripts/food_photos.py --write --limit 10
+```
+
 Instagram often asks for a login before it shows a Reel. If Reels fail, export your
 instagram.com cookies in Netscape format (a "cookies.txt" browser extension does this) to
 `data/cookies.txt`.
