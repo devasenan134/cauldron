@@ -3,4 +3,6 @@ build/
 local.properties
 *.apk
 *.jks
+*.keystore
+*.p12
 .kotlin/
