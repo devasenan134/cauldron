@@ -12,7 +12,8 @@ your own.
 ## What it does
 
 - **Recipes**: write your own, or import them from a YouTube video, an Instagram Reel,
-  a recipe web page, a PDF or a photo (Gemini reads it and writes the recipe).
+  a recipe web page, a PDF or a photo (Gemini reads it and writes the recipe). A video's recipe gets
+  a photo of the finished dish from the video, not its cover.
 - **Calories and macros** for every ingredient, dish and portion, from USDA FoodData
   Central. Fix any weight or food by hand, or add your own foods.
 - **Planner**: drag recipes onto days and meals; the grocery list builds itself, sorted

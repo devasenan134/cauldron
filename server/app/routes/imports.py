@@ -10,7 +10,7 @@ from sqlmodel import Session, SQLModel, col, func, select
 from .. import importer
 from ..db import get_session
 from ..deps import current_user, is_owner
-from ..models import User, now
+from ..models import Recipe, User, now
 
 router = APIRouter(prefix="/import")
 
@@ -66,6 +66,23 @@ def start(body: ImportIn, tasks: BackgroundTasks, session: Session = Depends(get
         return job
     check_allowance(session, user)
     job = importer.ImportJob(owner_id=user.id, url=url)
+    session.add(job)
+    session.commit()
+    session.refresh(job)
+    tasks.add_task(importer.run, job.id)
+    return job
+
+
+@router.post("/photo/{recipe_id}", response_model=JobOut)
+def start_photo(recipe_id: int, tasks: BackgroundTasks, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    """Replace a video recipe's picture with a photo of the food from the video. Poll GET /import/{id} like an import."""
+    recipe = session.get(Recipe, recipe_id)
+    if recipe is None or recipe.owner_id != user.id:
+        raise HTTPException(404, "recipe not found")
+    if importer.platform(recipe.video_url or "") not in ("youtube", "instagram"):
+        raise HTTPException(400, "That recipe has no video to take a photo from.")
+    check_allowance(session, user)  # it's Gemini watching a video, the same as an import
+    job = importer.ImportJob(owner_id=user.id, url=importer.clean_url(recipe.video_url), photo_for=recipe.id)
     session.add(job)
     session.commit()
     session.refresh(job)

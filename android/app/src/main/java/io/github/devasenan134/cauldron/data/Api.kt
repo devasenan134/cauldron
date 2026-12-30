@@ -185,6 +185,8 @@ class Api(baseUrl: String, private val token: () -> String?, private val onSigne
             json.decodeFromString(text)
         }
     }
+    /** A photo of the food from the recipe's video instead of the video's cover; poll importJob. */
+    suspend fun startFoodPhoto(recipeId: Int): ImportJob = post("/import/photo/$recipeId", JsonObject(emptyMap()))
     suspend fun importJob(id: Int): ImportJob = get("/import/$id")
 
     // --- grocery templates

@@ -223,6 +223,8 @@ data class RecipeDetail(
     val id: Int,
     val title: String,
     val canEdit: Boolean = false,
+    /** Yours, and its picture is still the video's cover: a photo of the food can replace it. */
+    val videoCover: Boolean = false,
     val imageUrl: String? = null,
     val source: String = "",
     val sourceUrl: String? = null,

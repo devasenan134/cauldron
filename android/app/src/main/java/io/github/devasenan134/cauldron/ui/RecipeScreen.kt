@@ -143,6 +143,23 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
         // The editor opens on a copy; the copy is only made when you save it.
         editNew(r.id)
     }
+    var photo by remember { mutableStateOf<String?>(null) } // what it's doing while it finds a photo of the food
+    fun foodPhoto(r: RecipeDetail) {
+        photo = "Starting"
+        scope.launch {
+            try {
+                var job = app.api.startFoodPhoto(r.id)
+                var fails = 0
+                while (job.status != "done" && job.status != "failed") {
+                    photo = job.message.ifBlank { "Starting" }
+                    delay(1500)
+                    // A dropped connection or two is no reason to give up.
+                    try { job = app.api.importJob(job.id); fails = 0 } catch (e: java.io.IOException) { if (++fails >= 4) throw e }
+                }
+                if (job.status == "failed") snackbar.showSnackbar(job.message) else { store.loadRecipe(r.id); store.recipesChanged(); store.refreshPlans() }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { snackbar.showSnackbar(e.friendly()) } finally { photo = null }
+        }
+    }
     val list = rememberLazyListState()
 
     fun patch(ing: Ingredient, body: JsonObject) = scope.launch {
@@ -177,6 +194,9 @@ fun RecipeScreen(id: Int, back: () -> Unit, openPlan: () -> Unit, edit: () -> Un
                         Modifier.offset(y = (-32).dp).clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(C.bg).padding(horizontal = 20.dp, vertical = 24.dp),
                     ) {
                         if (r.imageUrl != null) r.imageCredit?.let { PhotoCredit(it) }
+                        if (r.videoCover) OutlinedButton(enabled = photo == null, onClick = { foodPhoto(r) }, modifier = Modifier.padding(bottom = 10.dp)) {
+                            Text(photo?.let { "$it…" } ?: "📷  Use a photo of the food", color = if (photo == null) C.ink else C.muted)
+                        }
                         Text(r.title, style = MaterialTheme.typography.headlineMedium)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
                             if (r.isPrep) Pill("🫙 Prepped ingredient", color = C.onGo, background = C.go)

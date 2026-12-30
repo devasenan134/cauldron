@@ -39,6 +39,7 @@ from pathlib import Path
 import httpx
 from sqlmodel import Field, Session, SQLModel, select
 
+from . import food_photo
 from .db import DB_PATH, engine
 from .models import Recipe, now
 from .recipe_edit import IngredientIn, RecipeIn, StepIn, save_recipe
@@ -81,6 +82,7 @@ class ImportJob(SQLModel, table=True):
     status: str = "queued"  # queued | fetching | reading | saving | done | failed
     message: str = ""
     recipe_id: int | None = None
+    photo_for: int | None = None  # not an import: a photo of the food for this recipe of theirs, from its video
     file: str | None = None  # an uploaded file's name in data/imports/ (url then holds its original name)
     created_at: datetime = Field(default_factory=now)
 
@@ -173,7 +175,8 @@ def run(job_id: int) -> None:
             session.commit()
 
         try:
-            recipe = import_file(session, job, step) if job.file else \
+            recipe = new_photo(session, job, step) if job.photo_for else \
+                import_file(session, job, step) if job.file else \
                 import_page(session, job, step) if platform(job.url) == "web" else import_video(session, job, step)
             job.recipe_id = recipe.id
             step("done", recipe.title)
@@ -268,17 +271,20 @@ def import_instagram_photos(session: Session, job: ImportJob, info: dict, step, 
     )
     parts.append({"text": prompt})
 
-    data = ask_gemini(parts, "the Instagram post")
+    data = ask_gemini(parts, "the Instagram post", schema=SLIDES_SCHEMA)
     if not data.get("is_recipe") or not data.get("ingredients"):
         raise ImportError_("I couldn't find a recipe in that Instagram post.")
 
     saved_photo = None
     if slide_images:
+        # The first slide is often a cover with text on it.
+        n = data.get("food_photo_slide")
+        photo, mime = slide_images[n - 1 if isinstance(n, int) and 1 <= n <= len(slide_images) else 0]
         try:
             IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-            ext = {"image/png": "png", "image/webp": "webp"}.get(slide_images[0][1], "jpg")
+            ext = {"image/png": "png", "image/webp": "webp"}.get(mime, "jpg")
             name = f"{os.urandom(12).hex()}.{ext}"
-            (IMAGE_DIR / name).write_bytes(slide_images[0][0])
+            (IMAGE_DIR / name).write_bytes(photo)
             saved_photo = f"/api/images/{name}"
         except Exception:
             pass
@@ -319,11 +325,41 @@ def import_video(session: Session, job: ImportJob, step) -> Recipe:
         step("reading", "Watching the video and writing the recipe")
         data = gemini_recipe(info, kind, job.url, media)
 
-    if not data.get("is_recipe") or not data.get("ingredients"):
-        raise ImportError_("I couldn't find a recipe in that video.")
+        if not data.get("is_recipe") or not data.get("ingredients"):
+            raise ImportError_("I couldn't find a recipe in that video.")
+
+        step("saving", "Taking a photo of the dish")
+        if photo := food_photo.food_photo(kind, info, food_photo.seconds_in(data, info.get("duration")), media):
+            info = dict(info) | {"saved_image": food_photo.save(photo, IMAGE_DIR)}
 
     step("saving", "Working out calories")
     return save_import(session, job, info, data, kind)
+
+
+def new_photo(session: Session, job: ImportJob, step) -> Recipe:
+    """Give a recipe imported from a video a photo of the food instead of the video's cover."""
+    recipe = session.get(Recipe, job.photo_for)
+    kind = platform(job.url)
+    if recipe is None or recipe.owner_id != job.owner_id or kind not in ("youtube", "instagram"):
+        raise ImportError_("That recipe has no video to take a photo from.")
+    if not GEMINI_KEY:
+        raise ImportError_("This isn't set up on the server yet (no Gemini key).")
+    step("fetching", "Opening the video")
+    with tempfile.TemporaryDirectory() as tmp:
+        info = video_info(job.url, kind, tmp)
+        if (info.get("duration") or 0) > MAX_SECONDS:
+            raise ImportError_("That video is too long (45 minutes at most).")
+        media = download(job.url, tmp) if kind == "instagram" else None
+        step("reading", "Looking for the finished dish")
+        data = ask_video(info, kind, job.url, media, food_photo.PROMPT, schema=food_photo.SCHEMA)
+        step("saving", "Taking the photo")
+        photo = food_photo.food_photo(kind, info, food_photo.seconds_in(data, info.get("duration")), media)
+    if photo is None:
+        raise ImportError_("I couldn't get a photo of the food from that video. You can add your own in the editor.")
+    recipe.image_url, recipe.image_credit = food_photo.save(photo, IMAGE_DIR), None
+    recipe.updated_at = now()
+    session.add(recipe)
+    return recipe
 
 
 def import_page(session: Session, job: ImportJob, step) -> Recipe:
@@ -617,6 +653,7 @@ Rules:
   seasoning to taste (salt, pepper) or garnish may be "to taste".
 {rules}- stated_nutrition: ONLY numbers the creator actually gives (in the description, on screen or said).
   Never estimate them yourself. Say whether they are per serving or for the whole recipe.
+- food_photo_seconds: look for the moment that makes the best photo of the dish.
 - If the video isn't a recipe (a vlog, a review…), set is_recipe to false.
 - Write in English.
 
@@ -636,6 +673,7 @@ Rules:
 - Keep each ingredient's amount as written ("200 g", "2 tbsp", "3 cloves", "1 can", "to taste").
 - When an amount is missing, give a sensible one for the recipe's servings and set amounts_estimated to true.
 {rules}- stated_nutrition: ONLY numbers the creator gives (in the caption or on the slides). Never estimate them yourself. Say whether they are per serving or for the whole recipe.
+- food_photo_slide: which attached photo shows the finished dish best.
 - If the post is not a recipe, set is_recipe to false.
 - Write in English.
 
@@ -745,9 +783,20 @@ SCHEMA = {
 }
 
 
+# What a video, and a post with several photos, are asked for besides.
+VIDEO_SCHEMA = SCHEMA | {"properties": SCHEMA["properties"] | food_photo.SCHEMA["properties"]}
+SLIDES_SCHEMA = SCHEMA | {"properties": SCHEMA["properties"] | {"food_photo_slide": {
+    "type": ["integer", "null"], "description": "The attached photo (1 is the first) that shows the finished dish best, with no text over it. "
+    "Null if none does."}}}
+
+
 def gemini_recipe(info: dict, kind: str, url: str, media: Path | None) -> dict:
     prompt = PROMPT.format(rules=RULES, title=info.get("title") or "", creator=info.get("uploader") or info.get("channel") or "",
                            description=(info.get("description") or "(none)")[:6000])
+    return ask_video(info, kind, url, media, prompt, schema=VIDEO_SCHEMA)
+
+
+def ask_video(info: dict, kind: str, url: str, media: Path | None, prompt: str, schema: dict) -> dict:
     with httpx.Client(timeout=httpx.Timeout(300, connect=20), headers={"x-goog-api-key": GEMINI_KEY}) as http:
         if kind == "youtube":
             video = {"file_data": {"file_uri": info.get("webpage_url") or url}}
@@ -755,7 +804,7 @@ def gemini_recipe(info: dict, kind: str, url: str, media: Path | None) -> dict:
             video = {"inline_data": {"mime_type": "video/mp4", "data": base64.b64encode(media.read_bytes()).decode()}}
         else:
             video = {"file_data": {"file_uri": upload(http, media, "video/mp4"), "mime_type": "video/mp4"}}
-    return ask_gemini([video, {"text": prompt}], "the video",
+    return ask_gemini([video, {"text": prompt}], "the video", schema=schema,
                       mediaResolution=video_detail(info.get("duration")))
 
 
@@ -767,11 +816,11 @@ def models() -> list[str]:
     return list(dict.fromkeys(m.strip() for m in [GEMINI_MODEL, *GEMINI_FALLBACK.split(",")] if m.strip()))
 
 
-def ask_gemini(parts: list[dict], what: str, tools: list | None = None, **config) -> dict:
-    """Ask for the recipe in SCHEMA's shape; falls back to the next model when one is rate-limited."""
+def ask_gemini(parts: list[dict], what: str, tools: list | None = None, schema: dict = SCHEMA, **config) -> dict:
+    """Ask for the recipe in the schema's shape; falls back to the next model when one is rate-limited."""
     body = {
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": SCHEMA} | config,
+        "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": schema} | config,
     } | ({"tools": tools} if tools else {})
     with httpx.Client(timeout=httpx.Timeout(300, connect=20), headers={"x-goog-api-key": GEMINI_KEY}) as http:
         last = None

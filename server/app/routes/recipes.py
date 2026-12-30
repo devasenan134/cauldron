@@ -3,6 +3,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, SQLModel, and_, col, or_, select
 
+from .. import food_photo
 from ..db import get_session
 from ..deps import current_user
 from ..household_models import HouseholdMember, HouseholdRecipe
@@ -68,6 +69,7 @@ class Nutrition(SQLModel):
 
 class RecipeDetail(RecipeBase):
     can_edit: bool
+    video_cover: bool = False  # yours, and its picture is still the video's cover: a photo of the food can replace it
     favorite: bool = False
     folder_ids: list[int] = []
     # Shared with your household: by you, or (shared_by) by the member whose recipe it is.
@@ -172,7 +174,7 @@ def recipe_detail(session: Session, recipe: Recipe, user: User) -> RecipeDetail:
             .order_by(Recipe.title))] if recipe.is_prep else [],
     )
     return RecipeDetail(**recipe.model_dump(), **extra, can_edit=can_edit(recipe, user), ingredients=out, steps=steps,
-                        nutrition=Nutrition(**kitchen.nutrition(recipe.id)))
+                        video_cover=mine and food_photo.is_cover(recipe), nutrition=Nutrition(**kitchen.nutrition(recipe.id)))
 
 
 # Cook Well's tags come in families. How a family combines when you pick more than one of its tags:
