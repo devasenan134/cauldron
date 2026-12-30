@@ -4,5 +4,6 @@ web/dist
 **/.venv
 **/__pycache__
 data
+.update
 .git
 .env
