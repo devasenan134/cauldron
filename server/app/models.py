@@ -134,6 +134,8 @@ class PlanEntry(SQLModel, table=True):
     logged_at: datetime | None = None
     # What cooking it took out of the fridge, to put back if the log is undone: {"times", "items": [...]}.
     took: dict | None = Field(default=None, sa_type=JSON)
+    # The app's name for this add: if the answer got lost, sending it again doesn't plan it twice.
+    once: str | None = Field(default=None, index=True)
     created_at: datetime = Field(default_factory=now)
 
 

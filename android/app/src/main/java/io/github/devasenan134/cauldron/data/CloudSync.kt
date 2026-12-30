@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * Keeps the app up to date with changes made on your other devices, and by your household: asks the
  * server every few seconds (while the app is on screen) what changed, and reloads only that.
  */
-class CloudSync(private val api: Api, private val store: Store, private val grocery: GroceryRepo, private val session: Session) {
+class CloudSync(private val api: Api, private val store: Store, private val grocery: GroceryRepo, private val session: Session, private val outbox: Outbox) {
     private val _areas = MutableStateFlow<Map<String, String>>(emptyMap())
     /** For screens that load their own data: reload when your area's version moves. */
     val areas: StateFlow<Map<String, String>> = _areas
@@ -28,10 +28,13 @@ class CloudSync(private val api: Api, private val store: Store, private val groc
     /** Ask once and reload what moved. True if anything did. Never throws for a lost connection. */
     suspend fun check(): Boolean = lock.withLock {
         try {
-            if (grocery.pending.value > 0) grocery.sync() // made offline: send as soon as there's a connection
+            // Made offline: send as soon as there's a connection.
+            if (outbox.pending.value > 0) outbox.flush()
+            if (grocery.pending.value > 0) grocery.sync()
             val now = api.sync().areas
             val before = _areas.value
-            val changed = if (before.isEmpty()) emptySet() else now.keys.filterTo(mutableSetOf()) { now[it] != before[it] }
+            // Opened without a connection: everything on screen is from last time.
+            val changed = if (before.isEmpty()) (if (_failed.value) now.keys else emptySet()) else now.keys.filterTo(mutableSetOf()) { now[it] != before[it] }
             if ("account" in changed) session.updateMe(api.me())
             if ("grocery" in changed) grocery.sync()
             if ("recipes" in changed || "foods" in changed) store.recipesChanged()
@@ -40,6 +43,7 @@ class CloudSync(private val api: Api, private val store: Store, private val groc
             _areas.value = now
             _checkedAt.value = System.currentTimeMillis()
             _failed.value = false
+            store.keepPlanned()
             changed.isNotEmpty()
         } catch (e: CancellationException) {
             throw e

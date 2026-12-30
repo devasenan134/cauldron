@@ -33,8 +33,9 @@ your own.
   can read steps aloud.
 - **Shared household**: invite your partner to share groceries, fridge items, meals and the
   recipes you choose. You see who added or changed what.
-- **Cloud sync**: a change on one device shows on your others within about 10 seconds. Grocery
-  changes made offline on Android are sent when you're back online.
+- **Cloud sync**: a change on one device shows on your others within about 10 seconds. The Android
+  app also opens without a connection: change your plan, fridge, groceries and favorites, and it all
+  syncs when you're back online.
 - **Meal log**: mark meals eaten or eaten out, and see calories against your daily goal.
 - **Starter recipes**: about 130 home recipes to begin with, written for Cauldron: South and
   North Indian, East and Southeast Asian, Italian, Mexican, North American, Middle Eastern and

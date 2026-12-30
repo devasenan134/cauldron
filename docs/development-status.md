@@ -24,5 +24,5 @@ The web, backend and Android work is in `main`. The iOS source is retained for f
 - Web production build passes. It reports the existing large JavaScript chunk warning.
 - Web lint completes with existing warnings in `MealLog.tsx` and `MobileSignIn.tsx`.
 - Server tests pass, including ingredient matching, cooking ideas and shopping alerts.
-- Android debug and signed release builds pass. Version is 0.20.0 (code 26). Fridge, grocery, alerts, notifications and household were checked on an Android 16 emulator. Google sign-in was checked up to the account sheet and the browser page; completing it needs a real account and a registered signing key.
+- Android debug builds and the shrunken (R8) release code pass, with unit tests for the offline queue (`./gradlew testDebugUnitTest`). Version is 0.21.0 (code 27); offline use has not been checked on a device yet. In 0.20.0, fridge, grocery, alerts, notifications and household were checked on an Android 16 emulator. Google sign-in was checked up to the account sheet and the browser page; completing it needs a real account and a registered signing key.
 - Live Gemini requests and production deployment are unverified.

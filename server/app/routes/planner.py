@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import Field, Session, SQLModel, col, select
 
 from ..db import get_session
 from ..deps import current_user
@@ -78,6 +78,7 @@ class EntryIn(SQLModel):
     meal: str = "dinner"
     status: str | None = None  # "out": log eating out at a meal with nothing planned (a title-less note)
     out_kcal: float | None = None
+    once: str | None = Field(default=None, max_length=64)  # sent again with the same name, it's added once
 
 
 class EntryPatch(SQLModel):
@@ -200,6 +201,10 @@ def get_plan(start: date, days: int = 7, session: Session = Depends(get_session)
 
 @router.post("/plan", response_model=EntryOut)
 def add_entry(body: EntryIn, session: Session = Depends(get_session), user: User = Depends(current_user)):
+    if body.once:
+        there = session.exec(select(PlanEntry).where(PlanEntry.owner_id == user.id, PlanEntry.once == body.once)).first()
+        if there:
+            return entries_out(session, user, [there])[0]
     if body.leftover_of is not None:
         source = owned_entry(session, body.leftover_of, user)
         body.recipe_id = None
@@ -218,7 +223,7 @@ def add_entry(body: EntryIn, session: Session = Depends(get_session), user: User
     entry = PlanEntry(owner_id=user.id, recipe_id=body.recipe_id, leftover_of=body.leftover_of,
                       title=body.title.strip(), servings=body.servings, cook_portions=body.cook_portions,
                       made_grams=body.made_grams if body.made_grams and body.made_grams > 0 else None,
-                      meal=check_meal(body.meal))
+                      meal=check_meal(body.meal), once=body.once)
     check_batch(entry)
     session.add(entry)
     session.flush()

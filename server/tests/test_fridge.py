@@ -59,6 +59,19 @@ class FridgeTest(Base):
         self.assertEqual(r.status_code, 200, r.text)
         return {g["name"]: g["amount"] for g in r.json()}
 
+    def test_an_add_sent_twice_is_added_once(self):
+        # The app sends it again when the answer to the first one got lost.
+        meal = {"day": str(TODAY), "title": "Soup", "once": "a"}
+        milk = {"name": "Milk", "once": "a"}
+        for path, body, listed in (("plan", meal, lambda: self.client.get(f"/api/plan?start={TODAY}&days=1").json()["days"][str(TODAY)]),
+                                   ("inventory", milk, lambda: self.client.get("/api/inventory").json())):
+            ids = [self.client.post(f"/api/{path}", json=b).json()["id"] for b in (body, body, body | {"once": "b"}, body | {"once": None}, body | {"once": None})]
+            self.assertEqual(ids[0], ids[1])
+            self.assertEqual(len(set(ids)), 4)
+            self.assertEqual(len(listed()), 4)
+        self.client.put(f"/api/inventory/{ids[0]}", json={"name": "Oat milk"})
+        self.assertEqual(self.client.post("/api/inventory", json=milk).json()["name"], "Oat milk")
+
     def test_cooking_takes_from_the_fridge_and_undo_puts_it_back(self):
         self.plan(self.curry, days=0)
         self.stock("Paneer", 200, "g", expires_on=str(TODAY + timedelta(days=4)))
