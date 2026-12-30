@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 // They describe the hosted service at cauldron.craftingtable.cc; a self-hosted copy is run by
 // whoever hosts it.
 
-const UPDATED = '30 September 2026'
+const UPDATED = '30 December 2026'
 const CONTACT = 'devadas3727@gmail.com'
 
 export function Privacy() {
@@ -93,6 +93,9 @@ export function Privacy() {
           contacts Google when you open it. Google's <A href="https://policies.google.com/privacy">privacy policy</A> covers that.</li>
         <li>The starter recipes' photos come from Wikimedia Commons. The server keeps its own copy, but until it has
           one, your browser loads the photo from Wikimedia.</li>
+        <li>If you turn on notifications on the website, Cauldron stores the address your browser's push service
+          (Google, Mozilla, Apple or Microsoft) gives it, and your time zone. The push itself is empty: that service learns
+          that there's a notification, not what it says. Turning them off or signing out ends it.</li>
       </UL>
 
       <H2>What Cauldron doesn't do</H2>

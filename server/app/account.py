@@ -4,6 +4,7 @@ Deleting removes every row you own and the photo files only your recipes use. Ot
 rows that point at yours (a variation of your recipe, say) are unhooked first, so they stay.
 """
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from sqlmodel import Session, col, delete, select, update
 
@@ -11,6 +12,7 @@ from .importer import UPLOAD_DIR, ImportJob
 from .household_models import HouseholdInvite, HouseholdItem, HouseholdMember, HouseholdRecipe
 from .models import (AuthSession, Favorite, Feedback, Folder, FolderRecipe, Food, GroceryItem, GroceryTemplate, Ingredient,
                      PlanEntry, Recipe, Step, User)
+from .push import PushSubscription
 from .routes.images import IMAGE_DIR
 from .routes.inventory import InventoryItem
 from .sync import SyncVersion
@@ -47,6 +49,10 @@ def export(session: Session, user: User) -> dict:
         "favorites": rows(Favorite, Favorite.owner_id == user.id),
         "folders": [f.model_dump(mode="json") | {"recipe_ids": in_folder.get(f.id, [])} for f in folders],
         "foods": rows(Food, Food.owner_id == user.id),
+        "notification_browsers": [
+            # Not the whole address: whoever has it can knock on that browser.
+            {"service": urlsplit(p.endpoint).hostname, "tz": p.tz, "last_sent_on": p.sent_on and p.sent_on.isoformat(), "created_at": p.created_at.isoformat()}
+            for p in session.exec(select(PushSubscription).where(PushSubscription.user_id == user.id))],
         "imports": rows(ImportJob, ImportJob.owner_id == user.id),
         "feedback": rows(Feedback, Feedback.user_id == user.id),
     }
@@ -87,6 +93,7 @@ def delete_account(session: Session, user: User) -> None:
     session.exec(delete(Food).where(Food.owner_id == user.id))
     session.exec(delete(ImportJob).where(ImportJob.owner_id == user.id))
     session.exec(delete(Feedback).where(Feedback.user_id == user.id))
+    session.exec(delete(PushSubscription).where(PushSubscription.user_id == user.id))
     session.exec(delete(AuthSession).where(AuthSession.user_id == user.id))
     session.delete(user)
     session.flush()  # deleting counts as changes too: clear those versions last

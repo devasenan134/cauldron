@@ -211,6 +211,17 @@ installs both.
    page then offers it for download, and installed apps update themselves from there when
    you add a newer version.
 
+## Notifications in the browser
+
+Nothing to set up: people turn them on in **Settings**, and once a day the server wakes their browser
+through its push service (Google, Mozilla, Apple or Microsoft). The push is empty; the browser then asks
+your server what to show. The site has to be on HTTPS.
+
+The server makes its own key for this, `data/push-key.pem`, the first time. Keep it private and back it
+up: with a new key, each browser gets notifications again only after it next opens the site. If you run
+your own copy, set `CAULDRON_PUSH_CONTACT` in `.env` to a `https://` or `mailto:` address where the push
+services can reach you.
+
 ## Backups
 
 Everything lives in `data/`: `cauldron.db` (all recipes, plans and accounts) and
@@ -220,7 +231,7 @@ Everything lives in `data/`: `cauldron.db` (all recipes, plans and accounts) and
 docker compose exec cauldron python -c "import sqlite3; sqlite3.connect('/data/cauldron.db').backup(sqlite3.connect('/data/backup.db'))"
 ```
 
-Then copy `data/backup.db` and `data/images/` somewhere safe.
+Then copy `data/backup.db`, `data/images/` and `data/push-key.pem` somewhere safe.
 
 ## Updating
 
