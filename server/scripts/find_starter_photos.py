@@ -138,6 +138,8 @@ def main() -> None:
         for recipe in recipes:
             if args.only and recipe["slug"] not in args.only:
                 continue
+            if recipe.get("bundled_image"):
+                continue
             if recipe.get("image") and not args.redo:
                 rows.append((recipe, {"url": recipe["image"], "title": "(kept)", "description": "", "credit": recipe["image_credit"]}))
                 continue

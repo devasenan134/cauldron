@@ -116,6 +116,7 @@
  },
  {
   "slug": "ginger-garlic-paste",
+  "bundled_image": "ginger-garlic-paste-ai1.jpg",
   "title": "Ginger-garlic paste",
   "description": "The base of most Indian curries. A jar in the fridge saves peeling and chopping every night.",
   "servings": 20,
@@ -276,6 +277,7 @@
  },
  {
   "slug": "onion-tomato-masala",
+  "bundled_image": "onion-tomato-masala-ai1.jpg",
   "title": "Onion-tomato masala base",
   "description": "A slow-cooked onion, tomato and spice base. Freeze it in portions, and a weeknight curry is fifteen minutes away.",
   "servings": 8,
@@ -5678,6 +5680,7 @@
  },
  {
   "slug": "quinoa-chickpea-salad",
+  "bundled_image": "quinoa-chickpea-salad-ai1.jpg",
   "title": "Quinoa chickpea salad",
   "description": "Quinoa, chickpeas, cucumber, tomatoes, herbs and feta in lemon vinaigrette. It keeps well for lunches.",
   "servings": 4,

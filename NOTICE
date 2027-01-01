@@ -10,6 +10,7 @@ the original project: https://github.com/devasenan134/cauldron
 This product includes:
 - The starter recipes (server/app/starter/recipes.json), written for Cauldron by Devasenan
   Murugan and licensed under the Apache License 2.0 like the code.
+- The three images in server/app/starter/photos were generated with OpenAI ImageGen.
 - Photos of the starter recipes from Wikimedia Commons (https://commons.wikimedia.org), each
   under its own licence (CC0, public domain, CC BY or CC BY-SA). Each photo's author, licence
   and source page are recorded with its recipe ("image_credit" in recipes.json) and shown under
