@@ -1,7 +1,7 @@
 """The starter recipes: about 120 home recipes written for Cauldron, that every user sees.
 
-They live in recipes.json next to this file (Apache-2.0 like the code; the photos are other
-people's, under the licence in each recipe's image_credit). The server adds any that are missing
+They live in recipes.json next to this file (Apache-2.0 like the code; remote photos carry image_credit,
+and bundled_image names a file in photos/). The server adds any that are missing
 when it starts, owned by the owner with source "starter", matched by slug. `--refresh` (or
 loading USDA) writes them all again from the file, finding their foods afresh, except the ones the
 owner changed in the app (those keep their version). Ones the owner hid stay hidden.
@@ -20,6 +20,7 @@ import hashlib
 import json
 import logging
 import mimetypes
+import shutil
 import time
 from pathlib import Path
 
@@ -77,6 +78,18 @@ def local_photo(slug: str, url: str) -> str | None:
     return f"/api/images/{found[0].name}" if found else None
 
 
+def starter_image(entry: dict) -> str | None:
+    if name := entry.get("bundled_image"):
+        IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+        target = IMAGE_DIR / name
+        if not target.exists():
+            shutil.copyfile(FILE.parent / "photos" / name, target)
+        return f"/api/images/{name}"
+    if url := entry.get("image"):
+        return local_photo(entry["slug"], url) or url
+    return None
+
+
 def seed(session: Session, refresh: bool = False) -> int:
     """Add the starter recipes that are missing (all of them, with refresh). Returns how many were written."""
     entries = load()
@@ -102,8 +115,7 @@ def seed(session: Session, refresh: bool = False) -> int:
         else:
             # Written again from the file: forget the old ingredients so foods are looked up afresh.
             session.exec(delete(Ingredient).where(Ingredient.recipe_id == recipe.id))
-        remote = entry.get("image")
-        recipe = save_recipe(session, recipe, body_of(entry, (local_photo(slug, remote) if remote else None) or remote), preps=preps)
+        recipe = save_recipe(session, recipe, body_of(entry, starter_image(entry)), preps=preps)
         recipe.slug, recipe.source, recipe.author = slug, STARTER_SOURCE, "Cauldron"
         recipe.image_credit = entry.get("image_credit") if recipe.image_url else None
         session.add(recipe)
